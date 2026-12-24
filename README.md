@@ -11,7 +11,7 @@ This repository holds the **built site**, not the application source. It is what
 | --- | --- |
 | `index.html` | the home view: the inspiration feed, filter tabs, sidebar shell |
 | `posts/` | 562 prerendered post pages, one per item in the feed (`/posts/<creator>-<slug>`) |
-| `skills.html`, `og-images.html` | the Skills and OG Images views |
+| `skills.html`, `tools.html`, `vocabulary.html`, `og-images.html` | the Skills, Tools, Vocabulary and OG Images views |
 | `media/` | 954 images and poster frames, content-hashed names (`<hash>.webp`) |
 | `assets/` | the JS and CSS bundles, content-hashed names (`index-<hash>.js`) |
 | `fonts/` | the two variable fonts the shell uses |
