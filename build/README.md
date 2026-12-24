@@ -13,6 +13,19 @@ Output goes to `/workspace/lakinspo/public/{workspace,pretty}`.
 - `pretty/raw/dmgs.json` - prettydmg's own collection data (87 windows)
 - the lakinspo site source at `lakinspo/public` (shell CSS, assets, existing pages)
 
+## The workspace route is hidden on purpose
+
+`BUILD_WORKSPACE` is off by default. The ianneo.xyz replica (`/workspace/`) is
+finished and working, but it is deliberately kept out of the live site: a plain
+build removes `public/workspace` and nothing links to it (`lk-nav-c1.js` carries
+only the Pretty DMG link). The code, the scraped tree and every build step stay
+in the repo. To turn it back on:
+
+    BUILD_WORKSPACE=1 bash build/build_all.sh
+
+That rebuilds the route and its assets; add the nav entry back in
+`lk-nav-c1.js` at the same time, or the page will work but stay unlinked.
+
 ## Pipeline
 
     bash build_all.sh

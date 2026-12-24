@@ -1,5 +1,5 @@
 (function () {
-  var ITEMS = [["Workspace", "/workspace/"], ["Pretty DMG", "/pretty/"]];
+  var ITEMS = [["Pretty DMG", "/pretty/"]];
   var CSS = '.site-nav a.lk-nav-link{letter-spacing:.01em;text-align:left;width:100%;min-height:38px;color:var(--color-muted);'
     + 'transition:color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out);'
     + 'background:0 0;border:0;border-radius:999px;padding:10px 14px;font-size:14px;font-weight:400;line-height:18px;display:block;text-decoration:none}'
