@@ -1,0 +1,6 @@
+.site-logo::after{content:"lakinspo";font-family:"Hanken Grotesk",system-ui,sans-serif;
+font-weight:600;font-size:17px;letter-spacing:-0.03em;line-height:1;transform:translateY(0.5px);color:inherit}
+.site-logo-word{display:none!important}
+.site-promo{display:none!important}
+.site-meta{display:none!important}
+.course-link{display:none!important}
