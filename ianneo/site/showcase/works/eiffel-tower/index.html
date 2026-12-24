@@ -1,0 +1,676 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Eiffel Tower</title>
+<style>
+  :root { --bg: #000; }
+  html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; }
+  body { display: grid; place-items: center; }
+  #stage { position: relative; cursor: none; touch-action: none; outline: none; }
+  canvas { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<main id="stage" tabindex="0" role="img" aria-label="The Eiffel Tower built up in characters: four legs rise apart and join at the first floor, then the shaft climbs to the antenna. Click to make it sparkle. Move to tilt, scroll to zoom. Press M for sound.">
+  <canvas id="c"></canvas>
+</main>
+<script>
+'use strict';
+
+const RAMP_STOPS = [
+  [[44, 26, 12], [118, 74, 34], [206, 150, 74], [252, 224, 160]],
+  [[22, 24, 52], [70, 74, 120], [160, 165, 215], [222, 226, 248]],
+  [[13, 42, 65], [90, 155, 166], [105, 169, 200], [172, 205, 217]],
+  [[41, 20, 73], [125, 69, 150], [134, 89, 178], [179, 151, 224]],
+  [[73, 83, 82], [157, 155, 162], [187, 187, 192], [192, 190, 214]],
+  [[54, 68, 59], [94, 130, 104], [154, 176, 158], [171, 200, 176]],
+  [[30, 34, 70], [120, 132, 196], [214, 222, 252], [255, 255, 255]],
+];
+const R_IRON = 0, R_STONE = 1, R_CYAN = 2, R_MAGENTA = 3, R_HUD = 4, R_DIGIT = 5, R_WHITE = 6;
+const LEVELS = 12;
+const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
+
+const M_GIRDER = 1, M_LACE = 2, M_STRUT = 3, M_BAND = 4, M_FRIEZE = 5, M_PIER = 6, M_LINE = 7, M_BEAM = 8, M_ANT = 9;
+
+const DENSE = ['·', '.', ':', '-', '=', '+', '≈', 'o', '○', '0', 'O', '◎', '@'];
+const DIRS = ['-', '/', '|', '\\'];
+const DIGITS = '0123456789'.split('');
+const EXOTIC = ['π', '√', '∫', '§', 'ø', '÷', '∆', 'Ω', '#', '%', 'ß', 'Σ', '8', '¤'];
+const EXTRA = ['*', '°', '+', '◦', '∩', 'x', 'X'];
+const GLYPHS = [...new Set([...DENSE, ...DIRS, ...DIGITS, ...EXOTIC, ...EXTRA])];
+const G = Object.fromEntries(GLYPHS.map((g, i) => [g, i]));
+const DENSE_I = DENSE.map(g => G[g]);
+const DIR_I = DIRS.map(g => G[g]);
+const DIGIT_I = DIGITS.map(g => G[g]);
+const EXOTIC_I = EXOTIC.map(g => G[g]);
+const PARTICLE_I = ['*', '°', '+', '◦', '·'].map(g => G[g]);
+
+const PIV = [0, 0.45, 0], CAM = 16, PX_PER_UNIT = 0.234, ROW_TARGET = 100;
+const LIGHT = [-0.4, 0.5, 0.77];
+const PENTA = [587.33, 659.25, 739.99, 880, 987.77, 1174.66];
+
+const lerp = (a, b, t) => a + (b - a) * t;
+const clamp01 = t => (t < 0 ? 0 : t > 1 ? 1 : t);
+const smooth = t => { t = clamp01(t); return t * t * (3 - 2 * t); };
+const span = (now, [a, b]) => clamp01((now - a) / (b - a));
+function seeded(seed) { return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; }; }
+
+const M_PER_UNIT = 90;
+const Y1 = 0.63, Y2 = 1.28, Y3 = 3.07, Y_TOP = 3.67;
+
+const PROFILE = [[-0.6, 0.86], [0, 0.7], [Y1, 0.43], [Y2, 0.245], [2.2, 0.14], [Y3, 0.095], [3.6, 0.07]];
+function Wout(y) {
+  let i = 1;
+  while (i < PROFILE.length - 2 && y > PROFILE[i + 1][0]) i++;
+  const [y0, p0] = PROFILE[i - 1], [y1, p1] = PROFILE[i], [y2, p2] = PROFILE[i + 1], [y3, p3] = PROFILE[Math.min(PROFILE.length - 1, i + 2)];
+  const t = clamp01((y - y1) / (y2 - y1));
+  const m1 = (p2 - p0) / (y2 - y0) * (y2 - y1), m2 = (p3 - p1) / (y3 - y1) * (y2 - y1);
+  const t2 = t * t, t3 = t2 * t;
+  return (2 * t3 - 3 * t2 + 1) * p1 + (t3 - 2 * t2 + t) * m1 + (-2 * t3 + 3 * t2) * p2 + (t3 - t2) * m2;
+}
+const legW = y => 0.3 - (0.3 - Wout(Y2)) * (y / Y2);
+const inner = y => Math.max(0, Wout(y) - legW(y));
+const LEGS = [[1, 1, 'LEG S'], [-1, 1, 'LEG W'], [-1, -1, 'LEG N'], [1, -1, 'LEG E']];
+const legCorners = (sx, sz) => y => {
+  const o = Wout(y), i = inner(y);
+  return [[sx * i, sz * i], [sx * o, sz * i], [sx * o, sz * o], [sx * i, sz * o]];
+};
+const shaftCorners = y => { const o = Wout(y); return [[o, o], [-o, o], [-o, -o], [o, -o]]; };
+
+const T_SURVEY = [0.3, 1.6], T_PIERS = [1.1, 2.2];
+const T_LEGS1 = [[2.0, 5.6], [2.25, 5.85], [2.5, 6.1], [2.75, 6.35]];
+const T_FLOOR1 = [5.9, 7.0], T_ARCH = [6.6, 7.8], T_LEGS2 = [7.0, 9.0], T_FLOOR2 = [8.9, 9.7];
+const T_SHAFT = [9.5, 13.0], T_SUMMIT = [12.9, 13.6], T_ANT = [13.5, 14.4], T_DONE = 14.6, T_CAM = [2.0, 13.8];
+const PART = { leg: 1, f1: 5, f2: 6, shaft: 7, summit: 8, ant: 9, arch: 10, pier: 11 };
+const PART_NAME = { 1: 'LEG S', 2: 'LEG W', 3: 'LEG N', 4: 'LEG E', 5: 'FIRST FLOOR · 57 M', 6: 'SECOND FLOOR · 115 M',
+  7: 'SHAFT', 8: 'SUMMIT · 276 M', 9: 'ANTENNA · 330 M', 10: 'ARCHES', 11: 'PIERS' };
+
+const stage = document.getElementById('stage');
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const glowA = document.createElement('canvas'), glowB = document.createElement('canvas');
+const gA = glowA.getContext('2d'), gB = glowB.getContext('2d');
+let W = 0, H = 0, K = 1, CW = 8, CH = 10, COLS = 0, ROWS = 0, OX = 0, OY = 0, DENS = 40;
+let depth, bright, matB, partB, angB, born, lastSeen, noise, atlas;
+
+function rampColor(r, t) {
+  const s = RAMP_STOPS[r], x = clamp01(t) * (s.length - 1), i = Math.min(s.length - 2, Math.floor(x)), f = x - i;
+  return s[i].map((c, k) => Math.round(lerp(c, s[i + 1][k], f)));
+}
+function buildAtlas() {
+  atlas = document.createElement('canvas');
+  atlas.width = CW * GLYPHS.length;
+  atlas.height = CH * RAMP_STOPS.length * LEVELS;
+  const a = atlas.getContext('2d');
+  a.font = `600 ${Math.round(CH * 0.9)}px ${MONO}`;
+  a.textAlign = 'center';
+  a.textBaseline = 'middle';
+  for (let r = 0; r < RAMP_STOPS.length; r++) {
+    for (let l = 0; l < LEVELS; l++) {
+      const [cr, cg, cb] = rampColor(r, l / (LEVELS - 1));
+      a.fillStyle = `rgb(${cr},${cg},${cb})`;
+      const y = (r * LEVELS + l) * CH + CH / 2 + CH * 0.04;
+      GLYPHS.forEach((g, gi) => a.fillText(g, gi * CW + CW / 2, y));
+    }
+  }
+}
+function resize() {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const w = Math.min(innerWidth, innerHeight * 16 / 9), h = w * 9 / 16;
+  stage.style.width = `${w}px`;
+  stage.style.height = `${h}px`;
+  W = cv.width = Math.round(w * dpr);
+  H = cv.height = Math.round(h * dpr);
+  K = H / 1080;
+  CH = Math.max(6, Math.round(H / ROW_TARGET));
+  CW = Math.max(5, Math.round(CH * 0.72));
+  COLS = Math.floor(W / CW);
+  ROWS = Math.floor(H / CH);
+  OX = Math.floor((W - COLS * CW) / 2);
+  OY = Math.floor((H - ROWS * CH) / 2);
+  const n = COLS * ROWS;
+  depth = new Float32Array(n); bright = new Float32Array(n); angB = new Float32Array(n);
+  matB = new Uint8Array(n); partB = new Uint8Array(n);
+  born = new Float32Array(n); lastSeen = new Float32Array(n).fill(-99);
+  noise = new Float32Array(n);
+  const r = seeded(3);
+  for (let i = 0; i < n; i++) noise[i] = r();
+  glowA.width = Math.ceil(W / 6); glowA.height = Math.ceil(H / 6);
+  glowB.width = Math.ceil(W / 16); glowB.height = Math.ceil(H / 16);
+  buildAtlas();
+}
+
+let m00, m01, m02, m10, m11, m12, m20, m21, m22, SCALE = 1, CX = 0, CY = 0;
+function setView(yaw, pitch, zoom) {
+  const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+  m00 = cy; m01 = 0; m02 = sy;
+  m10 = sp * sy; m11 = cp; m12 = -sp * cy;
+  m20 = -cp * sy; m21 = sp; m22 = cp * cy;
+  SCALE = H * PX_PER_UNIT * zoom;
+  DENS = SCALE / CW * 1.5;
+  CX = W / 2; CY = H / 2;
+}
+function project(p) {
+  const x = p[0] - PIV[0], y = p[1] - PIV[1], z = p[2] - PIV[2];
+  const X = m00 * x + m01 * y + m02 * z, Y = m10 * x + m11 * y + m12 * z, Z = m20 * x + m21 * y + m22 * z;
+  const k = CAM / (CAM - Z);
+  return [CX + X * k * SCALE, CY - Y * k * SCALE];
+}
+function emit(x, y, z, nx, ny, nz, mat, part, shade, tx, ty, tz) {
+  x -= PIV[0]; y -= PIV[1]; z -= PIV[2];
+  const Z = m20 * x + m21 * y + m22 * z;
+  const k = CAM / (CAM - Z);
+  const col = ((CX + (m00 * x + m01 * y + m02 * z) * k * SCALE - OX) / CW) | 0;
+  const row = ((CY - (m10 * x + m11 * y + m12 * z) * k * SCALE - OY) / CH) | 0;
+  if (col < 0 || row < 0 || col >= COLS || row >= ROWS) return;
+  const i = row * COLS + col;
+  if (matB[i] && Z <= depth[i]) return;
+  depth[i] = Z;
+  let NX = m00 * nx + m01 * ny + m02 * nz, NY = m10 * nx + m11 * ny + m12 * nz, NZ = m20 * nx + m21 * ny + m22 * nz;
+  const nl = Math.hypot(NX, NY, NZ) || 1;
+  NX /= nl; NY /= nl; NZ /= nl;
+  let back = 1;
+  if (NZ < 0) { NX = -NX; NY = -NY; NZ = -NZ; back = 0.6; }
+  const lam = Math.max(0, NX * LIGHT[0] + NY * LIGHT[1] + NZ * LIGHT[2]);
+  bright[i] = (0.25 + 0.75 * lam) * back * shade;
+  matB[i] = mat;
+  partB[i] = part;
+  angB[i] = Math.atan2(m10 * tx + m11 * ty + m12 * tz, m00 * tx + m01 * ty + m02 * tz);
+}
+
+function line(a, b, mat, part, shade, nx = 0, nz = 1) {
+  const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], L = Math.hypot(dx, dy, dz);
+  const n = Math.max(1, Math.ceil(L * DENS * 1.15));
+  for (let s = 0; s <= n; s++) {
+    const u = s / n;
+    emit(a[0] + dx * u, a[1] + dy * u, a[2] + dz * u, nx, 0.2, nz, mat, part, shade, dx, dy, dz);
+  }
+}
+
+function truss(cornersAt, y0, y1, top, part, shade = 1) {
+  const yt = Math.min(y1, top);
+  if (yt <= y0) return;
+  const P = (c, y) => [c[0], y, c[1]];
+  const n = Math.ceil((yt - y0) * DENS * 1.2);
+  for (let k = 0; k < 4; k++) {
+    for (let s = 0; s <= n; s++) {
+      const y = lerp(y0, yt, s / n), c = cornersAt(y)[k], c2 = cornersAt(y + 0.01)[k];
+      emit(c[0], y, c[1], c[0], 0, c[1], M_GIRDER, part, shade * 1.15, c2[0] - c[0], 0.01, c2[1] - c[1]);
+    }
+  }
+  let y = y0;
+  while (y < yt - 1e-4) {
+    const c = cornersAt(y), fw = Math.hypot(c[1][0] - c[0][0], c[1][1] - c[0][1]);
+    const y2 = Math.min(y + Math.max(0.05, Math.min(0.26, fw * 1.05)), yt), d = cornersAt(y2);
+    for (let k = 0; k < 4; k++) {
+      const k2 = (k + 1) % 4, mx = (c[k][0] + c[k2][0]) / 2, mz = (c[k][1] + c[k2][1]) / 2;
+      line(P(c[k], y), P(c[k2], y), M_STRUT, part, shade, mx, mz);
+      line(P(c[k], y), P(d[k2], y2), M_LACE, part, shade * 0.85, mx, mz);
+      line(P(c[k2], y), P(d[k], y2), M_LACE, part, shade * 0.85, mx, mz);
+    }
+    y = y2;
+  }
+}
+
+function platform(y, half, h, p, part, frieze) {
+  if (p <= 0) return;
+  const reach = smooth(p), nh = Math.max(2, Math.ceil(h * DENS));
+  const sides = [[[-1, 1], [1, 1]], [[1, 1], [1, -1]], [[1, -1], [-1, -1]], [[-1, -1], [-1, 1]]];
+  sides.forEach(([a, b], si) => {
+    const n = Math.ceil(2 * half * DENS * 1.1), nx = (a[0] + b[0]) / 2, nz = (a[1] + b[1]) / 2;
+    for (let s = 0; s <= n; s++) {
+      const u = s / n, x = lerp(a[0], b[0], u) * half, z = lerp(a[1], b[1], u) * half;
+      const along = (si + u) / 4, dist = Math.min(along, 1 - along) * 2;
+      if (dist > reach) continue;
+      for (let j = 0; j <= nh; j++) {
+        const yy = y + h * j / nh, edge = j === 0 || j === nh;
+        emit(x, yy, z, nx, 0, nz, edge ? M_BAND : frieze ? M_FRIEZE : M_STRUT, part, edge ? 1.25 : 0.9, b[0] - a[0], 0, b[1] - a[1]);
+      }
+    }
+  });
+}
+
+function arches(p) {
+  if (p <= 0) return;
+  const ys = 0.1, yc = Y1 - 0.04, xa = inner(ys) - 0.01;
+  [[0, 1], [1, 0], [0, -1], [-1, 0]].forEach(([fx, fz]) => {
+    const n = Math.ceil(xa * 2 * DENS * 1.6);
+    for (let s = 0; s <= n; s++) {
+      const u = s / n, t = lerp(-1, 1, u);
+      if (Math.abs(t) > smooth(p)) continue;
+      const along = t * xa, arc = Math.sqrt(Math.max(0, 1 - t * t));
+      for (const off of [0, 0.045]) {
+        const y = ys + (yc - ys - off) * arc, face = Wout(y) - 0.015;
+        const x = fx ? fx * face : along, z = fz ? fz * face : along;
+        emit(x, y, z, fx, 0, fz, off ? M_LACE : M_BAND, PART.arch, off ? 0.8 : 1.15, fz ? 1 : 0, -t / (arc + 0.05) * 0.5, fx ? 1 : 0);
+      }
+    }
+  });
+}
+function piers(p) {
+  if (p <= 0) return;
+  const h = 0.06 * smooth(p);
+  LEGS.forEach(([sx, sz]) => {
+    const a = inner(0) - 0.02, b = Wout(0) + 0.02, nb = Math.ceil((b - a) * DENS);
+    for (let i = 0; i <= nb; i++) for (let j = 0; j <= nb; j++) {
+      const x = sx * lerp(a, b, i / nb), z = sz * lerp(a, b, j / nb), edge = i === 0 || j === 0 || i === nb || j === nb;
+      if (!edge && (i + j) % 2) continue;
+      emit(x, h, z, 0, 1, 0, M_PIER, PART.pier, edge ? 1 : 0.6, 1, 0, 0);
+    }
+  });
+}
+function survey(p) {
+  if (p <= 0 || p >= 1) return;
+  const o = Wout(0) + 0.05, c = [[o, o], [-o, o], [-o, -o], [o, -o]];
+  for (let k = 0; k < 4; k++) {
+    const a = c[k], b = c[(k + 1) % 4], n = Math.ceil(2 * o * DENS);
+    for (let s = 0; s <= n * smooth(p); s++) {
+      const u = s / n;
+      emit(lerp(a[0], b[0], u), 0, lerp(a[1], b[1], u), 0, 1, 0, M_LINE, PART.pier, 1, b[0] - a[0], 0, b[1] - a[1]);
+    }
+  }
+}
+function summit(p, antP) {
+  if (p > 0) {
+    const h = 0.09 * smooth(p), w = Wout(Y3) + 0.02;
+    truss(y => [[w, w], [-w, w], [-w, -w], [w, -w]], Y3, Y3 + 0.09, Y3 + h, PART.summit, 1.1);
+    platform(Y3, w + 0.015, 0.025, p, PART.summit, false);
+    if (p > 0.6) {
+      const c = 0.05;
+      truss(y => [[c, c], [-c, c], [-c, -c], [c, -c]], Y3 + 0.09, Y3 + 0.2, Y3 + 0.09 + 0.11 * smooth((p - 0.6) / 0.4), PART.summit, 1.2);
+    }
+  }
+  if (antP > 0) {
+    const top = Y3 + 0.2 + (Y_TOP - Y3 - 0.2) * smooth(antP);
+    line([0, Y3 + 0.2, 0], [0, top, 0], M_ANT, PART.ant, 1.3);
+    for (let y = Y3 + 0.26; y < top; y += 0.07) line([-0.02, y, 0], [0.02, y, 0], M_ANT, PART.ant, 1);
+  }
+}
+
+function beacon(now, on) {
+  if (on <= 0) return;
+  const a = now * 0.55, c = Math.cos(a), s = Math.sin(a), y = Y3 + 0.16;
+  for (const sg of [1, -1]) {
+    for (let k = 1; k <= 34; k++) {
+      const r = 0.1 + k * 0.04;
+      emit(sg * c * r, y - k * 0.004, sg * s * r, 0, 0, 1, M_BEAM, 0, on * 0.7 * Math.pow(1 - k / 36, 1.5), sg * c, 0, sg * s);
+    }
+  }
+}
+
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const S = {
+  t0: 0, yaw: 0.62, spin: 0.62, pitch: 0, zoom: 1, zoomT: 1, done: false,
+  px: -1, py: -1, inside: false, mx: 0, my: 0, cur: [0, 0], hover: 0, hoverAt: 0,
+  particles: [], last: 0, sndRect: null, sparkT: -1, cam: 0, tip: 0,
+};
+const partProgress = {};
+function step(now) {
+  const t = now - S.t0;
+  S.p = {
+    survey: span(t, T_SURVEY), piers: span(t, T_PIERS), legs: T_LEGS1.map(T => smooth(span(t, T))),
+    f1: span(t, T_FLOOR1), arch: span(t, T_ARCH), legs2: smooth(span(t, T_LEGS2)), f2: span(t, T_FLOOR2),
+    shaft: smooth(span(t, T_SHAFT)), summit: span(t, T_SUMMIT), ant: span(t, T_ANT),
+  };
+  S.cam = smooth(span(t, T_CAM));
+  S.p.legs.forEach((g, i) => { partProgress[1 + i] = g * 0.5 + S.p.legs2 * 0.5; });
+  partProgress[5] = S.p.f1; partProgress[6] = S.p.f2; partProgress[7] = S.p.shaft; partProgress[8] = S.p.summit;
+  partProgress[9] = S.p.ant; partProgress[10] = S.p.arch; partProgress[11] = S.p.piers;
+
+  S.tip = S.p.ant > 0 ? lerp(Y3 + 0.2, Y_TOP, S.p.ant) : S.p.shaft > 0 ? lerp(Y2, Y3, S.p.shaft) : S.p.legs2 > 0 ? lerp(Y1, Y2, S.p.legs2) : Y1 * Math.max(...S.p.legs);
+  if (!S.done && t >= T_DONE) { S.done = true; Sound.swell(); }
+}
+function buildScene(now) {
+  depth.fill(0); matB.fill(0);
+  const p = S.p;
+  survey(p.survey);
+  piers(p.piers);
+  LEGS.forEach(([sx, sz], i) => {
+    const g = p.legs[i];
+    if (g > 0) truss(legCorners(sx, sz), 0.06, Y1, 0.06 + (Y1 - 0.06) * g, PART.leg + i);
+    if (p.legs2 > 0) truss(legCorners(sx, sz), Y1, Y2, Y1 + (Y2 - Y1) * p.legs2, PART.leg + i);
+  });
+  arches(p.arch);
+  platform(Y1 - 0.02, Wout(Y1) + 0.03, 0.075, p.f1, PART.f1, true);
+  platform(Y2 - 0.01, Wout(Y2) + 0.025, 0.05, p.f2, PART.f2, false);
+  if (p.shaft > 0) truss(shaftCorners, Y2, Y3, Y2 + (Y3 - Y2) * p.shaft, PART.shaft);
+  summit(p.summit, p.ant);
+  beacon(now, smooth((now - S.t0 - T_DONE + 0.6) / 1.5));
+}
+
+function dirIndex(a) {
+  let d = a % Math.PI; if (d < 0) d += Math.PI;
+  return DIR_I[Math.round(d / (Math.PI / 4)) % 4];
+}
+function pickDense(x) { return DENSE_I[Math.max(0, Math.min(DENSE_I.length - 1, Math.floor(clamp01(x) * DENSE_I.length)))]; }
+function drawCells(now) {
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, W, H);
+  let hx = 0, hy = 0, hn = 0;
+  const hov = S.hover, tick = Math.floor(now * 1.4), building = !S.done;
+  const spark = S.sparkT > 0 ? now - S.sparkT : -1, sparkOn = spark >= 0 && spark < 6, sparkTick = Math.floor(now * 14);
+  for (let row = 0; row < ROWS; row++) {
+    for (let col = 0; col < COLS; col++) {
+      const i = row * COLS + col, m = matB[i];
+      if (!m) continue;
+      if (now - lastSeen[i] > 0.45) born[i] = now;
+      lastSeen[i] = now;
+      const nz = noise[i], h = (nz * 7.31 + tick * 0.618) % 1, h2 = (nz * 3.7 + tick * 0.382) % 1;
+      let b = Math.pow(bright[i], 0.9) + (h - 0.5) * 0.1;
+      let ramp = R_IRON, glyph;
+      if (m === M_GIRDER) {
+        glyph = h < 0.9 ? dirIndex(angB[i]) : G['#'];
+        b = 0.3 + 0.75 * b;
+      } else if (m === M_LACE) {
+        glyph = h < 0.82 ? dirIndex(angB[i]) : h < 0.9 ? G['x'] : EXOTIC_I[(h2 * 997 | 0) % EXOTIC_I.length];
+        b = 0.12 + 0.6 * b;
+      } else if (m === M_STRUT) {
+        glyph = h < 0.8 ? dirIndex(angB[i]) : G['+'];
+        b = 0.15 + 0.6 * b;
+      } else if (m === M_BAND) {
+        glyph = h < 0.8 ? G['='] : G['-'];
+        b = 0.35 + 0.7 * b;
+      } else if (m === M_FRIEZE) {
+        glyph = (col % 3) ? G['∩'] : G['o'];
+        b = 0.25 + 0.6 * b;
+      } else if (m === M_PIER) {
+        ramp = R_STONE;
+        glyph = pickDense(0.2 + 0.6 * b);
+        b = 0.1 + 0.6 * b;
+      } else if (m === M_LINE) {
+        ramp = R_DIGIT;
+        glyph = DIGIT_I[(nz * 997 | 0) % 10];
+        b = 0.4 + 0.5 * b;
+      } else if (m === M_BEAM) {
+        ramp = R_WHITE;
+        glyph = h < 0.6 ? G['·'] : G['-'];
+        b = 0.1 + 0.55 * bright[i];
+      } else {
+        glyph = dirIndex(angB[i]);
+        ramp = R_WHITE;
+        b = 0.4 + 0.6 * b;
+      }
+      if (m === M_GIRDER || m === M_BAND) {
+        const left = col > 0 ? matB[i - 1] : 0, right = col < COLS - 1 ? matB[i + 1] : 0;
+        if (!left) { ramp = R_CYAN; b += 0.1; } else if (!right) { ramp = R_MAGENTA; b += 0.18; }
+      }
+
+      if (sparkOn && m !== M_BEAM && m !== M_PIER && ((nz * 9973 + sparkTick * 0.618) % 1) < 0.09 * smooth(spark * 3) * (1 - smooth((spark - 5) / 1))) {
+        ramp = R_WHITE; glyph = h < 0.5 ? G['*'] : G['+']; b = 1;
+      }
+      if (hov && partB[i] === hov) {
+        ramp = R_MAGENTA; b = b * 0.8 + 0.35;
+        hx += col; hy += row; hn++;
+      }
+      const age = now - born[i];
+      if (age < 0.5 && building && m !== M_BEAM) { glyph = DIGIT_I[(Math.random() * 10) | 0]; b = Math.max(b, 0.85 - age); }
+      const lvl = Math.max(0, Math.min(LEVELS - 1, Math.round(b * (LEVELS - 1))));
+      ctx.drawImage(atlas, glyph * CW, (ramp * LEVELS + lvl) * CH, CW, CH, OX + col * CW, OY + row * CH, CW, CH);
+    }
+  }
+  S.hoverCenter = hn ? [OX + (hx / hn + 0.5) * CW, OY + (hy / hn + 0.5) * CH] : null;
+}
+function drawParticles(dt) {
+  const ps = S.particles;
+  for (let i = ps.length - 1; i >= 0; i--) {
+    const p = ps[i];
+    p.life += dt;
+    if (p.life >= p.max) { ps.splice(i, 1); continue; }
+    p.vx *= 0.985; p.vy = p.vy * 0.985 - 26 * K * dt;
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    const lvl = Math.round((1 - p.life / p.max) * (LEVELS - 1));
+    ctx.drawImage(atlas, p.g * CW, (p.ramp * LEVELS + lvl) * CH, CW, CH, p.x - CW / 2, p.y - CH / 2, CW, CH);
+  }
+}
+function burst(x, y, n, spread, power, ramp = R_IRON) {
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI / 2 + (Math.random() - 0.5) * spread, sp = (80 + Math.random() * 220) * K * power;
+    S.particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0, max: 1.1 + Math.random() * 1.6,
+      g: PARTICLE_I[(Math.random() * PARTICLE_I.length) | 0], ramp });
+  }
+}
+function glow() {
+  gA.clearRect(0, 0, glowA.width, glowA.height);
+  gA.drawImage(cv, 0, 0, glowA.width, glowA.height);
+  gB.clearRect(0, 0, glowB.width, glowB.height);
+  gB.drawImage(glowA, 0, 0, glowB.width, glowB.height);
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.imageSmoothingQuality = 'high';
+  ctx.globalAlpha = 0.7; ctx.drawImage(glowA, 0, 0, W, H);
+  ctx.globalAlpha = 0.55; ctx.drawImage(glowB, 0, 0, W, H);
+  ctx.restore();
+}
+
+const hudRGB = (l, a = 1) => { const [r, g, b] = rampColor(R_HUD, l); return `rgba(${r},${g},${b},${a})`; };
+const digitRGB = a => { const [r, g, b] = rampColor(R_DIGIT, 0.75); return `rgba(${r},${g},${b},${a})`; };
+const fmt = (v, d = 2) => (v < 0 ? '-' : '') + Math.abs(v).toFixed(d);
+const tag = p => PART_NAME[p] || `#${String((p * 37 + 11) % 190).padStart(2, '0')}`;
+
+function leader(x1, y1, x2, y2, a) {
+  ctx.save();
+  ctx.strokeStyle = hudRGB(0.4, a * 0.8);
+  ctx.lineWidth = Math.max(1, K * 1.2);
+  ctx.setLineDash([K * 1.5, K * 3.5]);
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = hudRGB(0.8, a);
+  ctx.fillRect(x2 - K * 1.5, y2 - K * 1.5, K * 3, K * 3);
+}
+function label(lines, x, y, a, align = 'left', color) {
+  ctx.textAlign = align;
+  ctx.fillStyle = color || hudRGB(0.55, a);
+  lines.forEach((t, i) => ctx.fillText(t, x, y + i * 15 * K));
+}
+function corners(x, y, s, a) {
+  const arm = 6 * K;
+  ctx.strokeStyle = hudRGB(0.85, a);
+  ctx.lineWidth = Math.max(1, 1.3 * K);
+  ctx.beginPath();
+  for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+    const cx = x + sx * s, cy = y + sy * s;
+    ctx.moveTo(cx - sx * arm, cy); ctx.lineTo(cx, cy); ctx.lineTo(cx, cy - sy * arm);
+  }
+  ctx.stroke();
+}
+function activePart() {
+  const p = S.p;
+  if (p.ant > 0.01 && p.ant < 0.99) return [PART.ant, p.ant];
+  if (p.summit > 0.01 && p.summit < 0.99) return [PART.summit, p.summit];
+  if (p.shaft > 0.01 && p.shaft < 0.99) return [PART.shaft, p.shaft];
+  if (p.f2 > 0.01 && p.f2 < 0.99) return [PART.f2, p.f2];
+  if (p.legs2 > 0.01 && p.legs2 < 0.99) return [PART.leg, p.legs2];
+  if (p.f1 > 0.01 && p.f1 < 0.99) return [PART.f1, p.f1];
+  const i = p.legs.findIndex(g => g > 0.01 && g < 0.99);
+  if (i >= 0) return [PART.leg + i, p.legs[i]];
+  if (p.piers > 0.01 && p.piers < 0.99) return [PART.pier, p.piers];
+  return null;
+}
+function drawHUD(now) {
+  ctx.font = `${Math.round(12.5 * K)}px ${MONO}`;
+  ctx.textBaseline = 'middle';
+  const t = now - S.t0;
+  if (!S.done) {
+    const A = activePart();
+    if (A && S.tip > 0.02) {
+      const w = S.tip < Y2 ? Wout(S.tip) : Wout(S.tip) + 0.02, tip = project([w, S.tip, w]), fade = smooth((t - 1.5) * 2);
+      ctx.textAlign = 'left';
+      for (let i = 0; i < 8; i++) {
+        const v = S.tip * M_PER_UNIT - i * 6;
+        if (v <= 0) break;
+        ctx.fillStyle = digitRGB(fade * (1 - i / 8.5));
+        ctx.fillText(`${v.toFixed(1)}`, tip[0] + 16 * K, tip[1] + (i * 19 - 4) * K);
+      }
+      corners(tip[0], tip[1], 9 * K, fade * 0.8);
+      const lx = tip[0] + 110 * K, ly = tip[1] - 60 * K;
+      leader(lx - 4 * K, ly + 6 * K, tip[0] + 10 * K, tip[1] - 10 * K, fade);
+      label([tag(A[0]), `${A[1].toFixed(2)}/1.00`], lx, ly, fade);
+    }
+  }
+  const ro = smooth((t - T_DONE + 0.3) / 1.2);
+  if (ro > 0.01) {
+    const a1 = project([-Wout(Y1) - 0.03, Y1 + 0.03, 0]), a2 = project([-Wout(0), 0.05, Wout(0)]);
+    const a3 = project([Wout(0), 0, Wout(0)]), a4 = project([0, Y_TOP, 0]), a5 = project([Wout(Y2) + 0.02, Y2, 0]);
+    leader(a1[0] - 70 * K, a1[1] - 30 * K, a1[0], a1[1], ro);
+    label([`X ${fmt(S.mx * 0.12 - 0.04)}  Y ${fmt(0.72 - S.my * 0.1)}`], a1[0] - 78 * K, a1[1] - 30 * K, ro, 'right');
+    leader(a2[0] - 40 * K, a2[1] + 30 * K, a2[0], a2[1], ro);
+    label([`θ ${((S.yaw * 57.3) % 360).toFixed(1)}°`], a2[0] - 48 * K, a2[1] + 30 * K, ro, 'right');
+    leader(a3[0] + 90 * K, a3[1] + 20 * K, a3[0], a3[1], ro);
+    label([`∠ ${((pitchNow() + S.pitch) * 57.3).toFixed(1)}°`], a3[0] + 96 * K, a3[1] + 20 * K, ro);
+    leader(a4[0] + 100 * K, a4[1] + 10 * K, a4[0], a4[1], ro);
+    label(['HEIGHT 330 M', 'OPENED 1889'], a4[0] + 106 * K, a4[1] + 4 * K, ro);
+    const sp = S.sparkT > 0 && now - S.sparkT < 6;
+    leader(a5[0] + 110 * K, a5[1] - 20 * K, a5[0], a5[1], ro * 0.8);
+    label([sp ? 'SPARKLE ON' : 'SPARKLE OFF', '20 000 BULBS'], a5[0] + 116 * K, a5[1] - 26 * K, ro, 'left', sp ? hudRGB(0.95) : null);
+  }
+  if (S.hover && S.hoverCenter) {
+    const [hx, hy] = S.hoverCenter, dx = hx < W / 2 ? -1 : 1;
+    const lx = hx + dx * 64 * K, ly = hy - 52 * K;
+    const prog = partProgress[S.hover] ?? 1;
+    leader(lx - dx * 4 * K, ly + 8 * K, hx, hy, 1);
+    label([tag(S.hover), `${clamp01(prog).toFixed(2)}/1.00`], lx, ly, 1, dx < 0 ? 'right' : 'left', hudRGB(0.95));
+  }
+  label(['EIFFEL TOWER · 1889', 'IRON-LADY'], 28 * K, H - 44 * K, 0.9);
+  const snd = Sound.on ? 'SND ON' : 'SND OFF';
+  label([snd], W - 28 * K, H - 29 * K, Sound.on ? 1 : 0.6, 'right', hudRGB(Sound.on ? 0.9 : 0.4));
+  S.sndRect = [W - 120 * K, H - 50 * K, W, H];
+  if (S.inside) {
+    S.cur[0] = lerp(S.cur[0], S.px, 0.35); S.cur[1] = lerp(S.cur[1], S.py, 0.35);
+    corners(S.cur[0], S.cur[1], (S.hover ? 9 : 14) * K, 0.95);
+  }
+}
+
+const Sound = {
+  ctx: null, master: null, wet: null, filt: null, on: false,
+  init() {
+    if (this.ctx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      const c = this.ctx = new AC();
+      this.master = c.createGain(); this.master.gain.value = 0; this.master.connect(c.destination);
+      const len = Math.floor(c.sampleRate * 3.2), ir = c.createBuffer(2, len, c.sampleRate);
+      for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+      this.wet = c.createConvolver(); this.wet.buffer = ir;
+      const wg = c.createGain(); wg.gain.value = 0.5; this.wet.connect(wg).connect(this.master);
+      this.filt = c.createBiquadFilter(); this.filt.type = 'lowpass'; this.filt.frequency.value = 620; this.filt.Q.value = 0.5;
+      this.filt.connect(this.master); this.filt.connect(this.wet);
+      const pad = c.createGain(); pad.gain.value = 0.16; pad.connect(this.filt);
+      [[73.42, 0.5], [110, 0.35], [146.83, 0.28], [220, 0.16], [329.63, 0.08]].forEach(([f, g]) => {
+        for (const det of [-6, 6]) {
+          const o = c.createOscillator(), og = c.createGain();
+          o.type = f < 120 ? 'sine' : 'triangle'; o.frequency.value = f; o.detune.value = det; og.gain.value = g * 0.5;
+          o.connect(og).connect(pad); o.start();
+        }
+      });
+      const lfo = c.createOscillator(), lg = c.createGain();
+      lfo.frequency.value = 0.06; lg.gain.value = 180; lfo.connect(lg).connect(this.filt.frequency); lfo.start();
+    } catch {
+      this.ctx = null;
+    }
+  },
+  set(on) {
+    this.on = on && !!this.ctx;
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (this.on) this.ctx.resume();
+    this.master.gain.cancelScheduledValues(t);
+    this.master.gain.setTargetAtTime(this.on ? 0.9 : 0, t, this.on ? 0.8 : 0.12);
+  },
+  ping(freq, vol = 0.05, delay = 0, decay = 1.4) {
+    if (!this.on) return;
+    const c = this.ctx, t = c.currentTime + delay, o = c.createOscillator(), g = c.createGain();
+    o.type = 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+    o.connect(g); g.connect(this.master); g.connect(this.wet);
+    o.start(t); o.stop(t + decay + 0.1);
+  },
+  sparkle() { for (let i = 0; i < 24; i++) this.ping(PENTA[(Math.random() * 6) | 0] * 2, 0.018, i * 0.2 + Math.random() * 0.15, 0.5); },
+  swell() {
+    if (!this.on) return;
+    const t = this.ctx.currentTime, f = this.filt.frequency;
+    f.cancelScheduledValues(t); f.setTargetAtTime(1300, t, 1.6); f.setTargetAtTime(620, t + 4, 2.5);
+  },
+};
+
+function toLocal(e) {
+  const r = cv.getBoundingClientRect();
+  return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H];
+}
+stage.addEventListener('pointermove', e => {
+  [S.px, S.py] = toLocal(e);
+  if (!S.inside) { S.cur = [S.px, S.py]; }
+  S.inside = true;
+  S.mx = (S.px / W - 0.5) * 2; S.my = (S.py / H - 0.5) * 2;
+});
+stage.addEventListener('pointerleave', () => { S.inside = false; S.mx = 0; S.my = 0; });
+stage.addEventListener('pointerdown', e => {
+  const [x, y] = toLocal(e);
+  const r = S.sndRect, onSnd = r && x >= r[0] && y >= r[1];
+  if (!Sound.ctx) { Sound.init(); Sound.set(true); if (onSnd) return; }
+  else if (onSnd) { Sound.set(!Sound.on); return; }
+  interact(performance.now() / 1000);
+});
+stage.addEventListener('wheel', e => {
+  e.preventDefault();
+  S.zoomT = Math.max(0.7, Math.min(1.8, S.zoomT * Math.exp(-e.deltaY * 0.0015)));
+}, { passive: false });
+stage.addEventListener('keydown', e => {
+  if (e.key === 'm' || e.key === 'M') { if (!Sound.ctx) Sound.init(); Sound.set(!Sound.on); }
+  if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); interact(performance.now() / 1000); }
+});
+
+function interact(now) {
+  if (!S.done) return;
+  S.sparkT = now;
+  const c = project([0, Y_TOP, 0]);
+  burst(c[0], c[1], 30, Math.PI * 1.6, 0.7, R_WHITE);
+  Sound.sparkle();
+}
+function pickHover(now) {
+  if (!S.inside) { S.hover = 0; return; }
+  const col = Math.floor((S.px - OX) / CW), row = Math.floor((S.py - OY) / CH);
+  let found = 0;
+  for (let r = 1; r >= 0 && !found; r--) {
+    for (let dy = -r; dy <= r && !found; dy++) for (let dx = -r; dx <= r && !found; dx++) {
+      const c = col + dx, w = row + dy;
+      if (c >= 0 && w >= 0 && c < COLS && w < ROWS && matB[w * COLS + c] && partB[w * COLS + c]) found = partB[w * COLS + c];
+    }
+  }
+  if (found !== S.hover) {
+    if (found && now - S.hoverAt > 0.08) Sound.ping(PENTA[found % 6] / 2, 0.03);
+    S.hoverAt = now;
+  }
+  S.hover = found;
+}
+
+const pitchNow = () => lerp(0.34, 0.1, S.cam);
+function frame(ms) {
+  const now = ms / 1000, dt = Math.min(0.05, now - (S.last || now));
+  S.last = now;
+  step(now);
+  if (!reduceMotion) S.spin += dt * 0.05;
+  S.yaw = lerp(S.yaw, S.spin + S.mx * 0.3, 0.06);
+  S.pitch = lerp(S.pitch, -S.my * 0.12, 0.06);
+  S.zoom = lerp(S.zoom, S.zoomT, 0.1);
+  PIV[1] = lerp(0.45, 1.78, S.cam);
+  setView(S.yaw, pitchNow() + S.pitch, S.zoom * lerp(1.65, 0.92, S.cam));
+  buildScene(now);
+  pickHover(now);
+  drawCells(now);
+  drawParticles(dt);
+  glow();
+  drawHUD(now);
+  requestAnimationFrame(frame);
+}
+
+resize();
+addEventListener('resize', resize);
+S.t0 = performance.now() / 1000 - (reduceMotion ? 30 : 0);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
