@@ -1,6 +1,7 @@
 import json, os, sys, html as H
 sys.path.insert(0,'/workspace/build')
 from shell import shell
+import pretty_motion as pm
 ROOT='/workspace/lakinspo/public/pretty'
 d=json.load(open('/workspace/pretty/raw/dmgs.json'))
 W=d['windows']
@@ -62,7 +63,9 @@ html[data-theme=dark] .pr-shot{box-shadow:0 1px 2px #00000066,0 10px 28px #00000
 '''
 
 def csslink():
-    return '<link rel="stylesheet" href="/pretty/assets/pretty.css">'
+    return ('<link rel="stylesheet" href="/pretty/assets/pretty.css">'
+            '<link rel="stylesheet" href="/pretty/assets/orig.css">'
+            '<link rel="stylesheet" href="/pretty/assets/pretty-motion.css">')
 
 def card(w):
     h=round(760*w['image']['height']/w['image']['width'])
@@ -81,17 +84,19 @@ for s in STYLES:
     chips.append('<button class="pr-chip" type="button" data-filter="%s" aria-pressed="false">%s<i>%d</i></button>'%(s,s,counts[s]))
 gallery = head_block('Replica of prettydmg.com \u00b7 a passion project by @sethihq','Pretty DMG') + f'''
 <div class="pr-wrap">
-<section class="pr-hero">
-<h2>The prettiest <em>dmg</em> windows, freshly captured from real installers.</h2>
+<div class="pd-root pd-hero">
+{pm.headline_html()}
+</div>
 <p class="pr-lede">Every window macOS shows when you open an app\u2019s .dmg installer, the one where you drag the app into the Applications folder. Each one is captured from the app\u2019s official DMG, or taken from a screenshot its maker posted, and described by its tone, style, arrow and layout. <a href="/pretty/agents/">For agents</a>.</p>
-</section>
-<div class="pr-bar"><div class="pr-count"><b id="pr-count">{len(W)}</b><span>windows</span></div></div>
+<div class="pr-bar"><div class="pr-count"><b id="pr-count">{len(W)}</b><span class="pd-odo" id="pd-odo" aria-hidden="true"></span><span>windows</span></div></div>
 <div class="pr-chips" role="group" aria-label="Filter by style">{''.join(chips)}</div>
 <div class="pr-grid" id="pr-grid">{''.join(card(w) for w in W)}</div>
 <p class="pr-empty" id="pr-empty" hidden>No windows in this style yet.</p>
 <div class="pr-foot"><span>A passion project by <a href="https://x.com/sethihq" target="_blank" rel="noopener noreferrer">@sethihq</a>, and to every maker here for sweating a screen most people see once.</span><span><a href="https://prettydmg.com/" target="_blank" rel="noopener noreferrer">Original site</a></span></div>
 </div>
-<script src="/pretty/assets/pretty.js" defer></script>'''
+{pm.widgets_html()}
+<script src="/pretty/assets/pretty.js" defer></script>
+<script src="/pretty/assets/pretty-motion.js" defer></script>'''
 open(os.path.join(ROOT,'index.html'),'w',encoding='utf-8').write(
   shell('Pretty DMG \u2014 Lakinspo','A library of well designed macOS DMG install windows: 87 captured windows, filterable by style.',
         '/pretty/', gallery, csslink()))
@@ -195,4 +200,6 @@ JS = r'''(function(){
 })();
 '''
 open(os.path.join(ROOT,'assets','pretty.js'),'w',encoding='utf-8').write(JS)
+open(os.path.join(ROOT,'assets','pretty-motion.css'),'w',encoding='utf-8').write(pm.CSS)
+open(os.path.join(ROOT,'assets','pretty-motion.js'),'w',encoding='utf-8').write(pm.JS)
 print('pretty pages:', 1+len(W)+1)

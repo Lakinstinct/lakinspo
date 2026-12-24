@@ -1,13 +1,17 @@
+import os
+
 NAV = [
     ("Design Inspiration", "/"),
     ("Design Tools", "/tools"),
     ("Design Skills", "/skills"),
     ("Design Vocabulary", "/vocabulary"),
     ("OG Images", "/og-images"),
-    ("Workspace", "/workspace/"),
     ("Pretty DMG", "/pretty/"),
 ]
 SOON = ["Design Components", "Design Prompts"]
+
+if os.environ.get('BUILD_WORKSPACE') == '1':
+    NAV.insert(5, ("Workspace", "/workspace/"))
 
 LOGO_SVG = ('<svg viewBox="0 0 24 24" aria-hidden="true" class="site-logo-mark">'
             '<rect width="24" height="24" rx="5.5" fill="var(--color-accent)"></rect>'

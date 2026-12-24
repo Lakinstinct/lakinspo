@@ -30,6 +30,7 @@ else
   rm -rf /workspace/lakinspo/public/workspace
 fi
 
+python3 build/emit_nav.py
 python3 build/build_pretty.py
 python3 build/shrink.py pretty
 
