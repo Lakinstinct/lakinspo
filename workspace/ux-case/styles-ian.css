@@ -1,0 +1,260 @@
+/* Ported from ianneo.xyz, scoped to .ian-root */
+@font-face{ font-family: "Homemade Apple"; src: url("assets/homemade-apple.woff2") format("woff2"); font-display: swap; }
+@font-face{ font-family: "SN Pro"; src: url("assets/sn-pro.woff2") format("woff2"); font-style: normal; font-weight: 100 900; font-display: swap; }
+.ian-root{
+  color-scheme: light;
+  --ink: #09090b;
+  --body: #71717a;
+  --line: #e4e4e7;
+  --surface: #fafaf9;
+  --paper: #ffffff;
+  --button: #27272a;
+  --button-ink: #ffffff;
+  --button-hover: #3f3f46;
+  --paper-rgb: 255 255 255;
+  --dialog-paper: #ffffff;
+  --dialog-shadow: 0 12px 32px rgb(9 9 11 / .18), 0 2px 8px rgb(9 9 11 / .06);
+  --marker: #ffd43b;
+  --marker-ink: #09090b;
+  --sans: "SN Pro", -apple-system, BlinkMacSystemFont, "PingFang SC", "Segoe UI", Helvetica, Arial, sans-serif;
+}
+html[data-theme="dark"] .ian-root{
+  color-scheme: dark;
+  --marker-ink: #18181b;
+  --ink: #f4f4f5;
+  --body: #b0b0b9;
+  --line: #343438;
+  --surface: #242427;
+  --paper: #151517;
+  --button: #ededf0;
+  --button-ink: #18181b;
+  --button-hover: #ffffff;
+  --paper-rgb: 21 21 23;
+  --dialog-paper: #1b1b1e;
+  --dialog-shadow: 0 12px 40px rgb(0 0 0 / .45), 0 2px 8px rgb(0 0 0 / .24);
+}
+.ian-root *{ box-sizing: border-box; }
+.ian-root{ scroll-behavior: smooth; scroll-padding-top: 24px; scrollbar-gutter: stable; }
+.ian-root{ margin: 0; background: var(--paper); color: var(--body); font-family: var(--sans); font-size: 15px; line-height: 28px; -webkit-font-smoothing: antialiased; }
+.ian-root button, .ian-root input{ font: inherit; }
+.ian-root button, .ian-root a{ -webkit-tap-highlight-color: transparent; }
+.ian-root button{ color: inherit; cursor: pointer; }
+.ian-root a{ color: inherit; text-decoration: none; }
+.ian-root img{ display: block; max-width: 100%; }
+.ian-root h1, .ian-root h2, .ian-root p, .ian-root figure{ margin: 0; }
+.ian-root h1, .ian-root h2{ color: var(--ink); font: 500 15px/28px var(--sans); }
+.ian-root strong{ color: var(--ink); font-weight: 500; }
+.ian-root button:focus-visible, .ian-root a:focus-visible, .ian-root input:focus-visible{ outline: 2px solid var(--body); outline-offset: 4px; }
+.ian-root [hidden]{ display: none !important; }
+.ian-root .sr-only{ position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0; }
+.ian-root .skip-link{ position: fixed; top: -60px; left: 24px; z-index: 100; padding: 8px 12px; color: var(--paper); background: var(--ink); }
+.ian-root .skip-link:focus{ top: 12px; }
+.ian-root .page-sheet{ width: 100%; max-width: 598px; margin-inline: auto; padding: 80px 24px 180px; }
+.ian-root .site-header{ position: relative; display: flex; align-items: center; gap: 16px; min-height: 40px; width: 100%; }
+.ian-root .brand{ display: inline-flex; align-items: center; gap: 8px; color: var(--ink); font-size: 16px; font-weight: 500; white-space: nowrap; }
+.ian-root /* Pull the logo and toggle outward by their built-in padding so the visible marks line up with the column edges. */
+.brand-logo{ width: 40px; height: 40px; margin-left: -8px; flex-shrink: 0; object-fit: contain; filter: grayscale(1) brightness(1.02); }
+html[data-theme="dark"] .ian-root .brand-logo{ filter: grayscale(1) contrast(1.1) invert(1) brightness(1.6); mix-blend-mode: screen; }
+.ian-root .brand-avatar{ width: 24px; height: 24px; margin-right: 2px; flex-shrink: 0; border-radius: 50%; object-fit: cover; }
+.ian-root .theme-toggle{ position: absolute; right: -13.5px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 2px; color: var(--body); background: transparent; }
+.ian-root .theme-toggle svg{ position: absolute; width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; transition: opacity 140ms ease; }
+.ian-root .theme-sun{ opacity: 0; }
+html[data-theme="dark"] .ian-root .theme-moon{ opacity: 0; }
+html[data-theme="dark"] .ian-root .theme-sun{ opacity: 1; }
+.ian-root .theme-toggle:active{ background: var(--surface); }
+@media (hover: hover) and (pointer: fine){
+.ian-root .theme-toggle:hover{ color: var(--ink); background: var(--surface); }
+
+
+}
+.ian-root .button{ display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 6px 16px; color: var(--button-ink); background: var(--button); border: 0; border-radius: 2px; font-size: 15px; line-height: 28px; white-space: nowrap; transition: background .15s, transform .15s; }
+.ian-root .button:hover{ background: var(--button-hover); }
+.ian-root .button:active{ transform: translateY(1px); }
+.ian-root .theme-changing .button{ transition-property: transform; }
+.ian-root .button-arrow{ display: block; width: 14px; height: 14px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.ian-root main{ display: flex; flex-direction: column; gap: 40px; padding-top: 48px; }
+.ian-root main > section{ display: flex; flex-direction: column; gap: 24px; width: 100%; }
+.ian-root .flow{ width: 100%; }
+.ian-root .flow > .prose{ margin-top: 24px; }
+.ian-root .hero-copy, .ian-root .author-copy{ display: flex; flex-direction: column; gap: 24px; }
+.ian-root .prose{ display: flex; flex-direction: column; gap: 16px; }
+.ian-root :where(p):has(> .marker){ isolation: isolate; }
+.ian-root .marker{ position: relative; transition: color 700ms ease-out; }
+.ian-root .marker.is-drawn{ color: var(--marker-ink); }
+.ian-root .marker-svg{ position: absolute; z-index: -1; top: 0; left: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+.ian-root .marker-svg path{ fill: none; stroke: var(--marker); }
+.ian-root .inline-link{ color: inherit; text-decoration: underline; text-decoration-color: var(--line); text-decoration-thickness: 1px; text-underline-offset: 4px; transition: color .15s, text-decoration-color .15s; }
+.ian-root .inline-link:hover{ color: var(--ink); text-decoration-color: currentColor; }
+.ian-root .inline-link::after{
+  content: ""; display: inline-block; width: 10px; height: 10px; margin-left: 2px; vertical-align: 1px;
+  background: var(--body); transition: transform .15s, background-color .15s;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.6'%3E%3Cpath d='M4 12 12 4M5 4h7v7'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.ian-root .inline-link:hover::after{ transform: translate(1px, -1px); background: var(--ink); }
+.ian-root .small-copy{ color: var(--body); font-size: 13px; line-height: 20px; }
+.ian-root .media-frame{ width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: var(--surface); }
+.ian-root .media-frame > img{ width: 100%; height: 100%; object-fit: contain; }
+.ian-root .media-frame--bordered{ position: relative; }
+.ian-root .media-frame--bordered::after{ content: ""; position: absolute; inset: 0; border: 1px solid rgb(0 0 0 / 4%); pointer-events: none; }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference){
+.ian-root .media-frame > img{ transition: transform 600ms cubic-bezier(.25, .1, .25, 1); transform-origin: center; }
+.ian-root .media-frame:hover > img{ transform: scale(1.09); }
+
+
+}
+.ian-root .final-section{ align-items: flex-start; }
+.ian-root .final-section > .flow{ display: flex; flex-direction: column; }
+.ian-root .final-section .prose{ margin-top: 24px; margin-bottom: 24px; }
+.ian-root .final-section .prose:last-child{ margin-bottom: 0; }
+.ian-root .site-footer{
+  display: flex; flex-direction: column; align-items: center; gap: 24px;
+  margin-top: 64px; padding-top: 64px; border-top: 1px dashed var(--line);
+  color: var(--body); font-size: 14px; line-height: 24px; text-align: center;
+}
+.ian-root .footer-sign{ display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--body); transition: color .15s; }
+.ian-root .footer-sign:hover{ color: var(--ink); }
+.ian-root .footer-pen{ width: 56px; height: 56px; filter: contrast(1.4); mix-blend-mode: multiply; transform-origin: 30% 90%; transition: transform .3s cubic-bezier(.16, 1, .3, 1); }
+.ian-root .footer-sign:hover .footer-pen{ transform: rotate(-6deg); }
+html[data-theme="dark"] .ian-root .footer-pen{ filter: contrast(1.4) invert(1) brightness(1.6); mix-blend-mode: screen; }
+.ian-root .footer-name{ font-family: "Homemade Apple", cursive; font-size: 18px; line-height: 36px; }
+.ian-root .footer-progressive-blur{
+  position: fixed;
+  z-index: 20;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 160px;
+  pointer-events: none;
+  transition: opacity 180ms ease, visibility 180ms ease;
+}
+.ian-root .footer-progressive-blur span{
+  position: absolute;
+  z-index: var(--blur-layer);
+  inset: 0;
+  -webkit-backdrop-filter: blur(var(--blur-radius));
+  backdrop-filter: blur(var(--blur-radius));
+  -webkit-mask-image: var(--blur-mask);
+  mask-image: var(--blur-mask);
+}
+.ian-root .footer-progressive-blur span:nth-child(1){ --blur-layer: 1; --blur-radius: .1875px; --blur-mask: linear-gradient(transparent 0%, #000 12.5%, #000 25%, transparent 37.5%); }
+.ian-root .footer-progressive-blur span:nth-child(2){ --blur-layer: 2; --blur-radius: .375px; --blur-mask: linear-gradient(transparent 12.5%, #000 25%, #000 37.5%, transparent 50%); }
+.ian-root .footer-progressive-blur span:nth-child(3){ --blur-layer: 3; --blur-radius: .75px; --blur-mask: linear-gradient(transparent 25%, #000 37.5%, #000 50%, transparent 62.5%); }
+.ian-root .footer-progressive-blur span:nth-child(4){ --blur-layer: 4; --blur-radius: 1.5px; --blur-mask: linear-gradient(transparent 37.5%, #000 50%, #000 62.5%, transparent 75%); }
+.ian-root .footer-progressive-blur span:nth-child(5){ --blur-layer: 5; --blur-radius: 3px; --blur-mask: linear-gradient(transparent 50%, #000 62.5%, #000 75%, transparent 87.5%); }
+.ian-root .footer-progressive-blur span:nth-child(6){ --blur-layer: 6; --blur-radius: 6px; --blur-mask: linear-gradient(transparent 62.5%, #000 75%, #000 87.5%, transparent 100%); }
+.ian-root .footer-progressive-blur span:nth-child(7){ --blur-layer: 7; --blur-radius: 12px; --blur-mask: linear-gradient(transparent 75%, #000 87.5%, #000 100%); }
+.ian-root .footer-progressive-blur span:nth-child(8){ --blur-layer: 8; --blur-radius: 24px; --blur-mask: linear-gradient(transparent 87.5%, #000 100%); }
+.ian-root .footer-progressive-blur::after{
+  position: absolute;
+  z-index: 9;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgb(var(--paper-rgb) / 0) 0%,
+    rgb(var(--paper-rgb) / .3) 40%,
+    rgb(var(--paper-rgb) / .8) 75%,
+    rgb(var(--paper-rgb) / .98) 100%
+  );
+  content: "";
+}
+.ian-root .floating-join-wrap{
+  position: fixed;
+  z-index: 30;
+  bottom: 48px;
+  left: 0;
+  right: 0;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  transition: transform 500ms cubic-bezier(.76, 0, .24, 1), opacity 220ms ease, visibility 220ms ease;
+}
+.ian-root .floating-join{
+  pointer-events: auto;
+  min-height: 44px;
+  padding: 0 24px;
+  font-size: 15px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .18), 0 2px 6px rgba(0, 0, 0, .08);
+}
+.ian-root .has-join-dialog .floating-join-wrap, .ian-root .has-join-dialog .footer-progressive-blur{ visibility: hidden; opacity: 0; pointer-events: none; }
+.ian-root .has-join-dialog .floating-join-wrap{ transform: translateY(10px); }
+.ian-root .join-dialog{ position: fixed; inset: auto 0 48px; width: min(360px, calc(100% - 32px)); max-height: calc(100dvh - 96px); margin: 0 auto; padding: 24px; border: 0; border-radius: 0; background: var(--dialog-paper); box-shadow: var(--dialog-shadow); color: var(--body); overflow-y: auto; overscroll-behavior: contain; transform-origin: bottom center; }
+.ian-root .join-dialog:focus{ outline: none; }
+.ian-root .join-dialog::backdrop{ background: rgb(var(--paper-rgb) / .25); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); animation: join-backdrop-in 180ms ease; }
+.ian-root .join-dialog.is-closing::backdrop{ animation: join-backdrop-out 180ms ease forwards; }
+@keyframes join-backdrop-in{ from { opacity: 0; } to { opacity: 1; } }
+@keyframes join-backdrop-out{ from { opacity: 1; } to { opacity: 0; } }
+.ian-root .dialog-head{ display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.ian-root .dialog-close{ display: grid; place-items: center; width: 32px; height: 32px; padding: 0; background: none; border: 0; color: var(--body); }
+.ian-root .dialog-close:hover{ color: var(--ink); background: var(--surface); }
+.ian-root .dialog-close svg{ width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+.ian-root .contact-methods{ display: flex; gap: 8px; min-width: 0; padding: 0; border: 0; border-radius: 0; margin: 16px 0; }
+.ian-root .contact-methods label{ position: relative; flex: 1; font-size: 13px; cursor: pointer; text-align: center; }
+.ian-root .contact-methods input{ position: absolute; opacity: 0; width: 1px; height: 1px; }
+.ian-root .contact-methods span{ display: grid; place-items: center; min-height: 38px; padding: 5px 8px; }
+.ian-root .contact-methods label:hover span{ background: var(--surface); }
+.ian-root .contact-methods input:checked + span{ background: var(--surface); color: var(--ink); }
+.ian-root .contact-methods input:focus-visible + span{ outline: 2px solid var(--body); outline-offset: -3px; }
+.ian-root /* The QR image carries a white margin of its own (7 of its 400px) that light mode blends away; a negative margin pulls it back so gaps are measured from the code itself. */
+.qr-sheet{ --qr-size: 200px; --qr-quiet: calc(var(--qr-size) * 7 / 400); position: relative; padding: 20px; background: var(--surface); text-align: center; }
+.ian-root .qr-sheet img{ width: var(--qr-size); height: var(--qr-size); object-fit: contain; margin: calc(-1 * var(--qr-quiet)) auto; mix-blend-mode: multiply; }
+.ian-root /* Dark mode shows the code as issued, .ian-root on a white tile: an inverted or blended code is risky to scan, .ian-root and scanners need a light margin around it.
+   The tile edge is what the eye sees there, .ian-root so the margin pull-back is dropped. */
+:root[data-theme="dark"] .qr-sheet img{ margin-block: 0; padding: 10px; background: #fff; mix-blend-mode: normal; }
+.ian-root /* Both channels share one grid cell, .ian-root so switching tabs keeps the panel the same height. */
+.contact-channels{ display: grid; }
+.ian-root .contact-channels > .qr-sheet{ grid-area: 1 / 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding-bottom: 24px; }
+.ian-root .contact-channels > :not(.is-active){ visibility: hidden; }
+.ian-root /* The email panel has no QR margin to make up for, .ian-root so it pads evenly and its content stays centred. */
+/* Email content stands on the panel itself, .ian-root with no tiles; the address sits closer to the icon than to the button. */
+.contact-channels > [data-contact-channel="email"]{ padding-top: 24px; gap: 16px; }
+.ian-root [data-contact-channel="email"] .button{ margin-top: 8px; }
+.ian-root /* The panel top, .ian-root the code, .ian-root the ID and the panel bottom sit the same 24px apart by eye.
+   The ID's letters start 6px below the top of its 22px line and end 3px above its bottom, so those come off the gap and the bottom padding. */
+.contact-channels > [data-contact-channel="wechat"]{ --qr-gap: 24px; padding-top: var(--qr-gap); padding-bottom: calc(var(--qr-gap) - 3px); gap: calc(var(--qr-gap) - 6px); }
+.ian-root /* The ID and address are what people copy, .ian-root so they read at the same size as the product chips. */
+.qr-sheet .copy-id{ gap: 6px; font-size: 14px; line-height: 22px; }
+.ian-root .qr-sheet .copy-id svg{ width: 14px; height: 14px; }
+.ian-root .contact-mail-icon{ display: block; color: var(--ink); }
+.ian-root .contact-mail-icon svg{ display: block; width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.ian-root .contact-note{ margin-top: 16px; text-align: center; font-size: 13px; line-height: 22px; }
+.ian-root .copy-id{ display: inline-flex; align-items: center; gap: 5px; padding: 1px 7px; border: 0; border-radius: 0; background: var(--surface); color: var(--ink); font-size: 12px; line-height: 20px; vertical-align: baseline; }
+.ian-root .copy-id svg{ width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 1.5; }
+.ian-root .copy-id.is-copied svg{ display: none; }
+.ian-root .copy-id.is-copied::after{ content: "✓"; color: var(--body); }
+.ian-root .copy-status:not(.sr-only){ margin-top: 12px; }
+.ian-root .dialog-foot{ margin-top: 16px; padding-top: 16px; border-top: 1px dashed var(--line); color: var(--body); font-size: 12px; line-height: 20px; text-align: center; }
+@media (max-width: 639px){
+.ian-root .page-sheet{ padding-top: 64px; padding-bottom: calc(180px + env(safe-area-inset-bottom, 0px)); }
+.ian-root .site-header{ gap: 12px; }
+.ian-root .qr-sheet{ --qr-size: 176px; padding-inline: 16px; }
+.ian-root .join-dialog{ bottom: calc(24px + env(safe-area-inset-bottom, 0px)); max-height: calc(100dvh - 48px - env(safe-area-inset-bottom, 0px)); }
+.ian-root .payment-sheet{ --qr-top: 14px; --qr-size: 176px; padding-inline: 16px; }
+.ian-root .payment-sheet p{ margin-top: 5px; }
+
+
+}
+@media (max-width: 359px){
+.ian-root .site-header{ gap: 8px; }
+
+
+}
+@media (prefers-reduced-motion: reduce){
+.ian-root{ scroll-behavior: auto; }
+.ian-root *, .ian-root *::before, .ian-root *::after{ transition-duration: .001ms !important; animation-duration: .001ms !important; }
+
+
+}
+@media print{
+.ian-root .site-header, .ian-root .floating-join-wrap, .ian-root .footer-progressive-blur, .ian-root .join-dialog, .ian-root .skip-link{ display: none; }
+.ian-root .page-sheet{ padding-block: 0; }
+.ian-root main{ padding-top: 0; }
+
+
+}
+.ian-root /* 作品保留原比例，沿用产品模板的悬停放大。 */
+.case-link{ align-self: flex-start; }
+.ian-root .case-cover{ display: block; }
+.ian-root .case-cover > img{ cursor: pointer; }
+.ian-root .qr-sheet .button{ min-height: 32px; padding: 2px 12px; gap: 6px; font-size: 14px; }
+.ian-root .qr-sheet .button-arrow{ width: 12px; height: 12px; }
+

@@ -1,0 +1,758 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Prompt Matter</title>
+
+
+<link rel="stylesheet" href="/workspace/assets/fonts/gf/geist.css">
+<style>
+  :root {
+    --bg: #000;
+    --text: rgb(228 228 228);
+    --placeholder: rgb(118 118 118);
+    --fade-fast: 220ms;
+    --fade: 420ms;
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: var(--bg); overflow: hidden; }
+  body { font-family: "Geist", ui-sans-serif, system-ui, sans-serif; -webkit-font-smoothing: antialiased; user-select: none; -webkit-user-select: none; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+  .prompt {
+    position: fixed; left: 0; top: 0;
+    display: flex; align-items: center;
+    color: var(--text);
+    font: inherit; font-weight: 400; letter-spacing: -0.005em;
+    white-space: nowrap; overflow: hidden;
+    pointer-events: none;
+    transition: opacity var(--fade) var(--ease-out);
+  }
+  .prompt:empty::before { content: attr(data-placeholder); color: var(--placeholder); }
+  .prompt.is-hidden { opacity: 0; transition-duration: var(--fade-fast); }
+
+  .card-copy {
+    position: fixed; left: 0; top: 0; width: 340px; height: 440px;
+    transform-origin: 0 0; pointer-events: none;
+    --ink: rgb(238 238 238); --ink-2: rgb(206 206 206); --ink-3: rgb(158 158 158); --on-lit: rgb(5 28 11); --lit-ink: rgb(150 226 118);
+  }
+  .card-copy .reveal {
+    position: absolute; opacity: 0; transform: translateY(6px);
+    transition: opacity var(--fade) var(--ease-out), transform var(--fade) var(--ease-out);
+    transition-delay: calc(var(--i) * 55ms);
+  }
+  .card-copy.is-visible .reveal { opacity: 1; transform: none; }
+  .card-copy:not(.is-visible) .reveal { transition-duration: 160ms; transition-delay: 0ms; }
+  .cc-name { left: 28px; top: 28px; height: 24px; line-height: 24px; font-size: 15px; font-weight: 500; color: var(--ink); }
+  .cc-tag { left: 222px; top: 28px; width: 90px; height: 24px; line-height: 24px; text-align: center; font-size: 11px; font-weight: 500; letter-spacing: 0.02em; color: var(--lit-ink); }
+  .cc-price { left: 28px; top: 70px; display: flex; align-items: baseline; gap: 6px; }
+  .cc-amount { font-size: 52px; line-height: 60px; font-weight: 500; letter-spacing: -0.035em; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .cc-per { font-size: 14px; color: var(--ink-3); }
+  .cc-desc { left: 28px; top: 142px; width: 284px; font-size: 14px; line-height: 21px; color: var(--ink-3); white-space: pre-line; }
+  .cc-feature { left: 50px; height: 20px; line-height: 20px; font-size: 14px; color: var(--ink-2); }
+  .cc-cta { left: 28px; top: 360px; width: 284px; height: 52px; line-height: 52px; text-align: center; font-size: 15px; font-weight: 500; color: var(--on-lit); }
+  .fallback { color: var(--placeholder); position: fixed; inset: 0; display: grid; place-items: center; font-size: 13px; }
+</style>
+</head>
+<body>
+<canvas id="stage" aria-hidden="true"></canvas>
+<div class="prompt" id="prompt" data-placeholder="Describe an interface…" aria-hidden="true"></div>
+
+<div class="card-copy" id="cardCopy" aria-live="polite">
+  <span class="reveal cc-name" style="--i:0"></span>
+  <span class="reveal cc-tag" style="--i:1"></span>
+  <div class="reveal cc-price" style="--i:2"><span class="cc-amount"></span><span class="cc-per"></span></div>
+  <p class="reveal cc-desc" style="--i:3"></p>
+  <span class="reveal cc-feature" style="--i:4; top:232px"></span>
+  <span class="reveal cc-feature" style="--i:5; top:266px"></span>
+  <span class="reveal cc-feature" style="--i:6; top:300px"></span>
+  <span class="reveal cc-cta" style="--i:7"></span>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const STAGE_W = 1600, STAGE_H = 900;
+  const N = 80000;
+  const T = 6400;
+
+  const INPUT = { w: 600, h: 92, btnR: 34 };
+  INPUT.btnX = INPUT.w / 2 - INPUT.h / 2;
+  const ORB_R = 140;
+  const CARD = { w: 340, h: 440, r: 28 };
+
+  const fromCardPx = (role, lx0, ly0, lx1, ly1, r, gutter, density) => ({
+    role, r, gutter, density,
+    x0: -CARD.w / 2 + lx0, x1: -CARD.w / 2 + lx1, y0: CARD.h / 2 - ly1, y1: CARD.h / 2 - ly0,
+  });
+  const CARD_ELEMENTS = [
+    fromCardPx(1, 222, 28, 312, 52, 12, 4, 0.6),
+    fromCardPx(2, 28, 207, 312, 209, 1, 0, 2.2),
+    fromCardPx(3, 29, 237, 39, 247, 5, 3, 7.0),
+    fromCardPx(3, 29, 271, 39, 281, 5, 3, 7.0),
+    fromCardPx(3, 29, 305, 39, 315, 5, 3, 7.0),
+    fromCardPx(4, 28, 360, 312, 412, 26, 7, 1.35),
+  ];
+
+  const SHAPE = { input: 0, orb: 1, card: 2 };
+  const DUR = { morph: 1500, sendToMorph: 560, think: 1300, fill: 420, fillDelay: 80 };
+
+  const SWEEP = {
+    right: [1, 0, -320, 320, 0],
+    down: [0, -1, -215, 215, 1],
+    up: [0, 1, -215, 215, 0],
+  };
+
+  const PROMPTS = ['an early-bird pricing card for Denotes'];
+  const CARD_CONTENT = {
+    name: 'Denotes', tag: 'Early bird', amount: '¥99', per: 'one-time',
+    desc: 'Unslop the interfaces you build with AI.\nNew lessons as they land.',
+    features: ['20+ hands-on scenarios', '15+ taste judgments', 'Taste Skill + reference library'],
+    cta: 'Join early for ¥99',
+  };
+
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  function mulberry32(seed) {
+    return () => {
+      seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const rand = mulberry32(80000);
+
+  const RIM_SHARE = 0.15;
+
+  function inRoundRect(x, y, w, h, r) {
+    const qx = Math.abs(x) - (w / 2 - r), qy = Math.abs(y) - (h / 2 - r);
+    return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r <= 0;
+  }
+
+  function sampleRoundRect(w, h, r, rimShare = RIM_SHARE, rimWidth = 6) {
+    if (rand() < rimShare) {
+      const sx = w - 2 * r, sy = h - 2 * r, arc = (Math.PI / 2) * r;
+      const inset = rand() * rand() * rimWidth;
+      const ri = r - inset;
+      let s = rand() * (2 * sx + 2 * sy + 4 * arc);
+      const corner = (cx, cy, a0) => { const a = a0 + s / r; return [cx + Math.cos(a) * ri, cy + Math.sin(a) * ri, 1]; };
+      if (s < sx) return [-sx / 2 + s, h / 2 - inset, 1];
+      if ((s -= sx) < arc) return corner(sx / 2, sy / 2, 0 + 0);
+      if ((s -= arc) < sy) return [w / 2 - inset, sy / 2 - s, 1];
+      if ((s -= sy) < arc) return corner(sx / 2, -sy / 2, -Math.PI / 2);
+      if ((s -= arc) < sx) return [sx / 2 - s, -h / 2 + inset, 1];
+      if ((s -= sx) < arc) return corner(-sx / 2, -sy / 2, Math.PI);
+      if ((s -= arc) < sy) return [-w / 2 + inset, -sy / 2 + s, 1];
+      s -= sy; return corner(-sx / 2, sy / 2, Math.PI / 2);
+    }
+    for (;;) {
+      const x = (rand() - 0.5) * w, y = (rand() - 0.5) * h;
+      if (inRoundRect(x, y, w, h, r)) return [x, y, 0];
+    }
+  }
+
+  function sampleSendDisc(rimShare) {
+    const p = rand();
+    if (p < 0.044) {
+      const l1 = Math.hypot(0.46, 0.46), l2 = 0.32, tot = l1 + l2 + l2;
+      let u = rand() * tot, ax, ay, bx, by;
+      if (u < l1) { ax = -0.24; ay = -0.24; bx = 0.22; by = 0.22; }
+      else if (u < l1 + l2) { ax = -0.10; ay = 0.22; bx = 0.22; by = 0.22; }
+      else { ax = 0.22; ay = -0.10; bx = 0.22; by = 0.22; }
+      const t = rand(), a = rand() * Math.PI * 2, r = rand() * rand() * 0.072;
+      return [ax + (bx - ax) * t + Math.cos(a) * r, ay + (by - ay) * t + Math.sin(a) * r, 1, 1];
+    }
+    const th = rand() * Math.PI * 2;
+    if (p < 0.044 + rimShare) {
+      const r = 1 - rand() * rand() * 0.11;
+      return [Math.cos(th) * r, Math.sin(th) * r, 0, 1];
+    }
+    const r = Math.sqrt(rand());
+    return [Math.cos(th) * r, Math.sin(th) * r, 0, 0];
+  }
+
+  function sampleDisc(rimShare) {
+    const th = rand() * Math.PI * 2;
+    if (rand() < rimShare) { const r = 1 - rand() * rand() * 0.035; return [Math.cos(th) * r, Math.sin(th) * r, 1]; }
+    const r = Math.sqrt(rand());
+    return [Math.cos(th) * r, Math.sin(th) * r, 0];
+  }
+
+  const elBox = (e, pad = 0) => ({ cx: (e.x0 + e.x1) / 2, cy: (e.y0 + e.y1) / 2, w: e.x1 - e.x0 + 2 * pad, h: e.y1 - e.y0 + 2 * pad, r: e.r + pad });
+  const roundRectArea = (w, h, r) => w * h - (4 - Math.PI) * r * r;
+
+  function sampleCard() {
+    const elAreas = CARD_ELEMENTS.map((e) => { const b = elBox(e); return roundRectArea(b.w, b.h, b.r); });
+    const guttered = CARD_ELEMENTS.map((e) => { const b = elBox(e, e.gutter); return roundRectArea(b.w, b.h, b.r); });
+    const bodyArea = roundRectArea(CARD.w, CARD.h, CARD.r) - guttered.reduce((a, b) => a + b, 0);
+    const d = N / (bodyArea + CARD_ELEMENTS.reduce((a, e, k) => a + e.density * elAreas[k], 0));
+    const out = [];
+    CARD_ELEMENTS.forEach((e, k) => {
+      const b = elBox(e), count = Math.round(d * e.density * elAreas[k]);
+      for (let i = 0; i < count; i++) {
+        const [x, y, rim] = e.role === 1 ? sampleRoundRect(b.w, b.h, b.r, 1, 1.5) : e.role === 4 ? sampleRoundRect(b.w, b.h, b.r, 0.12, 3) : sampleRoundRect(b.w, b.h, b.r, 0, 0);
+        const u = (x + b.w / 2) / b.w;
+        out.push([x + b.cx, y + b.cy, e.role * 2 + u * 0.999, rim]);
+      }
+    });
+    const insideAny = (x, y) => CARD_ELEMENTS.some((e) => { const b = elBox(e, e.gutter); return inRoundRect(x - b.cx, y - b.cy, b.w, b.h, b.r); });
+    while (out.length < N) {
+      const [x, y, rim] = sampleRoundRect(CARD.w, CARD.h, CARD.r, 0.06, 2.5);
+      if (!rim && insideAny(x, y)) continue;
+      out.push([x, y, 0, rim]);
+    }
+    return out.slice(0, N);
+  }
+
+  const SLICE = 500;
+  const polar = (x, y, w, h) => { const nx = x / (w / 2), ny = y / (h / 2); return [Math.atan2(ny, nx), Math.hypot(nx, ny)]; };
+  function pairCoherent(srcPos, srcW, srcH, dst, dstW, dstH) {
+    const src = srcPos.map((p, i) => { const [a, r] = polar(p[0], p[1], srcW, srcH); return { i, a, r }; }).sort((p, q) => p.a - q.a);
+    const tgt = dst.map((d) => { const [a, r] = polar(d[0], d[1], dstW, dstH); return { d, a, r }; }).sort((p, q) => p.a - q.a);
+    const pairs = [];
+    for (let k = 0; k < src.length; k += SLICE) {
+      const sa = src.slice(k, k + SLICE).sort((p, q) => p.r - q.r);
+      const ta = tgt.slice(k, k + SLICE).sort((p, q) => p.r - q.r);
+      sa.forEach((sp, j) => pairs.push([sp.i, ta[j].d]));
+    }
+    return pairs;
+  }
+
+  function buildParticles() {
+    const s0 = new Float32Array(N * 4), s1 = new Float32Array(N * 4), s2 = new Float32Array(N * 4);
+    const rnd = new Float32Array(N * 4), isThumb = new Float32Array(N);
+    const inputWorld = new Array(N);
+
+    for (let i = 0; i < N; i++) {
+      if (i < T) {
+        const [lx, ly, isArr, rim] = sampleSendDisc(0.22);
+        isThumb[i] = 1;
+        s0.set([lx, ly, isArr, rim], i * 4);
+        inputWorld[i] = [INPUT.btnX + lx * INPUT.btnR, ly * INPUT.btnR];
+      } else {
+        const [x, y, rim] = sampleRoundRect(INPUT.w, INPUT.h, INPUT.h / 2);
+        s0.set([x, y, (x + INPUT.w / 2) / INPUT.w, rim], i * 4);
+        inputWorld[i] = [x, y];
+      }
+      rnd.set([rand(), rand(), rand(), rand()], i * 4);
+    }
+
+    const orb = Array.from({ length: N }, () => {
+      const [x, y, rim] = sampleDisc(0.08);
+      return [x * ORB_R, y * ORB_R, (x + 1) / 2, rim];
+    });
+    pairCoherent(inputWorld, INPUT.w, INPUT.h, orb, ORB_R * 2, ORB_R * 2).forEach(([pi, d]) => s1.set(d, pi * 4));
+    pairCoherent(inputWorld, INPUT.w, INPUT.h, sampleCard(), CARD.w, CARD.h).forEach(([pi, d]) => s2.set(d, pi * 4));
+
+    return { s0, s1, s2, rnd, isThumb };
+  }
+
+  function densityAlpha() {
+    const REF = 0.75;
+    const a = (count, area) => Math.pow(REF / (count / area), 0.8);
+    return {
+      shape: [
+        a(N - T, roundRectArea(INPUT.w, INPUT.h, INPUT.h / 2)),
+        a(N, Math.PI * ORB_R * ORB_R),
+        a(N, roundRectArea(CARD.w, CARD.h, CARD.r)),
+      ],
+      thumb: a(T, Math.PI * INPUT.btnR * INPUT.btnR),
+    };
+  }
+
+  const canvas = document.getElementById('stage');
+  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false });
+  if (!gl) {
+    document.body.insertAdjacentHTML('beforeend', '<div class="fallback">WebGL2 is not available in this browser.</div>');
+    return;
+  }
+
+  const NOISE_GLSL = `
+  vec3 mod289(vec3 x){return x-floor(x*(1.0/289.0))*289.0;}
+  vec4 mod289(vec4 x){return x-floor(x*(1.0/289.0))*289.0;}
+  vec4 permute(vec4 x){return mod289(((x*34.0)+10.0)*x);}
+  vec4 taylorInvSqrt(vec4 r){return 1.79284291400159-0.85373472095314*r;}
+  float snoise(vec3 v){
+    const vec2 C=vec2(1.0/6.0,1.0/3.0); const vec4 D=vec4(0.0,0.5,1.0,2.0);
+    vec3 i=floor(v+dot(v,C.yyy)); vec3 x0=v-i+dot(i,C.xxx);
+    vec3 g=step(x0.yzx,x0.xyz); vec3 l=1.0-g; vec3 i1=min(g.xyz,l.zxy); vec3 i2=max(g.xyz,l.zxy);
+    vec3 x1=x0-i1+C.xxx; vec3 x2=x0-i2+C.yyy; vec3 x3=x0-D.yyy;
+    i=mod289(i);
+    vec4 p=permute(permute(permute(i.z+vec4(0.0,i1.z,i2.z,1.0))+i.y+vec4(0.0,i1.y,i2.y,1.0))+i.x+vec4(0.0,i1.x,i2.x,1.0));
+    float n_=0.142857142857; vec3 ns=n_*D.wyz-D.xzx;
+    vec4 j=p-49.0*floor(p*ns.z*ns.z); vec4 x_=floor(j*ns.z); vec4 y_=floor(j-7.0*x_);
+    vec4 x=x_*ns.x+ns.yyyy; vec4 y=y_*ns.x+ns.yyyy; vec4 h=1.0-abs(x)-abs(y);
+    vec4 b0=vec4(x.xy,y.xy); vec4 b1=vec4(x.zw,y.zw);
+    vec4 s0=floor(b0)*2.0+1.0; vec4 s1=floor(b1)*2.0+1.0; vec4 sh=-step(h,vec4(0.0));
+    vec4 a0=b0.xzyw+s0.xzyw*sh.xxyy; vec4 a1=b1.xzyw+s1.xzyw*sh.zzww;
+    vec3 p0=vec3(a0.xy,h.x); vec3 p1=vec3(a0.zw,h.y); vec3 p2=vec3(a1.xy,h.z); vec3 p3=vec3(a1.zw,h.w);
+    vec4 norm=taylorInvSqrt(vec4(dot(p0,p0),dot(p1,p1),dot(p2,p2),dot(p3,p3)));
+    p0*=norm.x; p1*=norm.y; p2*=norm.z; p3*=norm.w;
+    vec4 m=max(0.5-vec4(dot(x0,x0),dot(x1,x1),dot(x2,x2),dot(x3,x3)),0.0); m=m*m;
+    return 105.0*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));
+  }
+  vec2 curl(vec2 p, float t){
+    const float e=0.12;
+    float n1=snoise(vec3(p.x,p.y+e,t)), n2=snoise(vec3(p.x,p.y-e,t));
+    float n3=snoise(vec3(p.x+e,p.y,t)), n4=snoise(vec3(p.x-e,p.y,t));
+    return vec2(n1-n2, n4-n3)/(2.0*e);
+  }`;
+
+  const f1 = (v) => v.toFixed(1);
+  const PARTICLE_VS = `#version 300 es
+  precision highp float;
+  in vec4 a_s0; in vec4 a_s1; in vec4 a_s2; in vec4 a_rand; in float a_thumb;
+  uniform int u_A; uniform int u_B; uniform float u_t; uniform float u_time;
+  uniform float u_fill; uniform float u_pressT; uniform float u_ready; uniform float u_hover;
+  uniform float u_alpha[3]; uniform float u_thumbAlpha;
+  uniform vec4 u_sweep; uniform float u_sweepB;
+  uniform vec2 u_scale; uniform float u_pointSize; uniform float u_motion;
+  uniform float u_grey; uniform float u_lit;
+  out vec3 v_col; out float v_alpha; out float v_glow;
+  ${NOISE_GLSL}
+
+  const vec2 BTN = vec2(${f1(INPUT.btnX)}, 0.0);
+  const float BTN_R = ${f1(INPUT.btnR)};
+  const float ORB_R = ${f1(ORB_R)};
+  const vec3 LIGHT = vec3(-0.45, 0.6, 0.65);
+
+  vec3 green(float u){ return mix(vec3(0.16, 0.62, 0.30), vec3(0.55, 0.78, 0.20), clamp(u, 0.0, 1.0)); }
+  vec4 shapeData(int s){ return s == 0 ? a_s0 : (s == 1 ? a_s1 : a_s2); }
+
+  void sendButton(vec4 d, out vec2 pos, out vec3 col, out float alpha, out float glow){
+    vec2 l = d.xy; float r = length(l);
+    float isArr = d.z;
+    vec3 n = vec3(l, sqrt(max(0.0, 1.0 - r*r)));
+    float g = 0.11 + 0.06*max(dot(n, normalize(LIGHT)), 0.0) + (0.42 + 0.12*isArr)*d.w + 0.10*smoothstep(0.84, 1.0, r)*(1.0 - isArr);
+    float t = u_pressT;
+    float press = smoothstep(0.0, 0.08, t)*(1.0 - smoothstep(0.08, 0.3, t));
+    float rel = clamp((t - 0.08)/0.5, 0.0, 1.0);
+    float wob = t > 0.08 ? sin(rel*6.2832)*exp(-rel*5.0) : 0.0;
+    pos = BTN + vec2(8.0*press, 0.0) + l*BTN_R*(1.0 - 0.18*press + 0.08*wob);
+    float spray = step(a_rand.w, 0.3) * (1.0 - isArr);
+    float q = clamp((t - 0.07 - a_rand.y*0.06)/(0.34 + a_rand.z*0.26), 0.0, 1.0);
+    float sEnv = 4.0*q*(1.0 - q);
+    float lead = (l.x + 1.0)*0.5;
+    pos += normalize(l + vec2(0.9, 0.2) + 1e-4)*spray*sEnv*lead*(18.0 + 80.0*a_rand.y*a_rand.y);
+    pos += curl(pos*0.008, u_time*0.6 + a_rand.z)*spray*sEnv*16.0*u_motion;
+    vec3 idleCol = vec3(g)*u_grey + green(0.9)*d.w*(1.0 - isArr)*0.16*u_ready*u_lit;
+    vec3 litRing = green(0.92)*(0.28 + 0.95*d.w)*u_lit;
+    vec3 litArr  = vec3(0.78, 0.96, 0.66)*0.44;
+    vec3 litCol  = mix(litRing, litArr, isArr);
+    col = mix(idleCol, litCol, u_fill)*(1.0 + 0.35*spray*sEnv);
+    alpha = u_thumbAlpha;
+    glow = u_fill*(0.28 + 0.58*d.w);
+  }
+
+  void inputField(vec4 d, out vec2 pos, out vec3 col, out float alpha, out float glow){
+    pos = d.xy;
+    float u = d.z, rim = d.w;
+    const float band = 0.06;
+    float edge = u_fill + 0.4*band*sin(pos.y*0.05 + u_time*1.7) + (a_rand.z - 0.5)*band;
+    float lit = u_fill <= 0.001 ? 0.0 : (u_fill >= 0.999 ? 1.0 : 1.0 - smoothstep(edge - band, edge + band, u));
+    vec3 grey = vec3(0.15 + 0.62*rim)*u_grey + green(u)*rim*0.16*u_ready*u_lit;
+    vec3 lc = green(u)*(0.72 + 1.0*rim*(0.6 + 0.8*u))*u_lit;
+    float dd = length(pos - BTN);
+    lc *= 1.0 + 0.5*exp(-pow(max(dd - BTN_R, 0.0)/(BTN_R*1.4), 2.0));
+    alpha = u_alpha[0]*mix(0.04, 1.0, smoothstep(BTN_R*0.85, BTN_R*1.1, dd));
+    col = mix(grey, lc, lit);
+    glow = lit;
+  }
+
+  void orb(vec4 d, out vec2 pos, out vec3 col, out float alpha, out float glow){
+    vec2 b = d.xy;
+    float r = length(b)/ORB_R;
+
+    float ang = (u_time*0.35 + 0.9*(1.0 - r)*sin(u_time*0.9))*u_motion;
+    b = mat2(cos(ang), sin(ang), -sin(ang), cos(ang))*b;
+    b += curl(b*0.006, u_time*0.3)*7.0*u_motion;
+    b *= 1.0 + 0.035*sin(u_time*2.2)*u_motion;
+    pos = b;
+    vec3 n = vec3(d.xy/ORB_R, sqrt(max(0.0, 1.0 - r*r)));
+    float lam = max(dot(n, normalize(LIGHT)), 0.0);
+    float wave = 0.72 + 0.28*sin(u_time*3.2 - r*6.0);
+    col = green(d.z)*(0.5 + 0.45*lam + 0.5*d.w)*wave*u_lit;
+    alpha = u_alpha[1];
+    glow = wave;
+  }
+
+  void card(vec4 d, out vec2 pos, out vec3 col, out float alpha, out float glow){
+    pos = d.xy;
+    float role = floor(d.z/2.0), u = d.z - role*2.0, rim = d.w;
+    alpha = u_alpha[2];
+    glow = 0.0;
+    if (role < 0.5) {
+      col = vec3(0.06 + 0.3*rim)*u_grey;
+    } else if (role < 1.5) {
+      col = green(u)*0.85*u_lit;
+      glow = 0.6;
+    } else if (role < 2.5) {
+      col = vec3(0.22)*u_grey;
+    } else if (role < 3.5) {
+      col = green(0.75)*0.9*u_lit;
+      glow = 0.8;
+    } else {
+      col = green(u)*(0.75 + 0.5*rim)*(1.0 + 0.3*u_hover)*u_lit;
+      glow = 1.0 + 0.3*u_hover;
+    }
+  }
+
+  void evalShape(int s, out vec2 pos, out vec3 col, out float alpha, out float glow){
+    vec4 d = shapeData(s);
+    glow = 0.0;
+    if (s == 0 && a_thumb > 0.5) sendButton(d, pos, col, alpha, glow);
+    else if (s == 0) inputField(d, pos, col, alpha, glow);
+    else if (s == 1) orb(d, pos, col, alpha, glow);
+    else card(d, pos, col, alpha, glow);
+  }
+
+  void main(){
+    vec2 pA, pB; vec3 cA, cB; float aA, aB, gA, gB;
+    evalShape(u_A, pA, cA, aA, gA);
+    if (u_A != u_B) evalShape(u_B, pB, cB, aB, gB);
+    else { pB = pA; cB = cA; aB = aA; gB = gA; }
+
+    float sweepPos = dot(mix(pA, pB, u_sweepB), u_sweep.xy);
+    float delay = 0.3*smoothstep(u_sweep.z, u_sweep.w, sweepPos) + 0.03*a_rand.y;
+    float ti = clamp((u_t - delay)/0.66, 0.0, 1.0);
+    float e = ti < 0.5 ? 4.0*ti*ti*ti : 1.0 - pow(-2.0*ti + 2.0, 3.0)/2.0;
+    vec2 pos = mix(pA, pB, e);
+    vec3 col = mix(cA, cB, e);
+    float alpha = mix(aA, aB, e);
+    float glow = mix(gA, gB, e);
+
+    if (u_A != u_B) {
+      float env = sin(3.14159265*ti);
+
+      pos += curl(pos*0.0022, u_time*0.25)*26.0*env*u_motion;
+      pos += (a_rand.zw - 0.5)*14.0*env;
+
+      if (a_rand.w < 0.14) {
+        float mist = env*env;
+        pos += curl(pos*0.008, u_time*0.6 + a_rand.z)*46.0*mist*u_motion;
+        pos += vec2(-0.35, 1.0)*(50.0 + 190.0*a_rand.y*a_rand.y)*mist*u_motion;
+        col *= 1.0 + 0.6*mist;
+      }
+    }
+
+    pos += 0.45*vec2(sin(u_time*(0.8 + a_rand.x*1.6) + a_rand.y*6.283), cos(u_time*(1.1 + a_rand.z*1.6) + a_rand.w*6.283));
+    alpha *= 0.82 + 0.18*sin(u_time*(1.5 + a_rand.z*3.0) + a_rand.x*40.0);
+
+    v_col = col; v_alpha = alpha; v_glow = glow;
+    gl_Position = vec4(pos*u_scale, 0.0, 1.0);
+    gl_PointSize = u_pointSize;
+  }`;
+
+  const PARTICLE_FS = `#version 300 es
+  precision highp float;
+  in vec3 v_col; in float v_alpha; in float v_glow;
+  uniform float u_glowPass; uniform float u_intensity;
+  out vec4 o;
+  void main(){
+    float a = 1.0 - smoothstep(0.28, 0.5, length(gl_PointCoord - 0.5));
+    vec3 c = v_col*v_alpha*a*u_intensity;
+    if (u_glowPass > 0.5) c *= v_glow;
+    o = vec4(c, 1.0);
+  }`;
+
+  const QUAD_VS = `#version 300 es
+  in vec2 a_pos; out vec2 v_uv;
+  void main(){ v_uv = a_pos*0.5 + 0.5; gl_Position = vec4(a_pos, 0.0, 1.0); }`;
+
+  const BLUR_FS = `#version 300 es
+  precision highp float;
+  in vec2 v_uv; uniform sampler2D u_tex; uniform vec2 u_dir; out vec4 o;
+  void main(){
+    vec3 c = texture(u_tex, v_uv).rgb*0.2270270270;
+    c += texture(u_tex, v_uv + u_dir*1.3846153846).rgb*0.3162162162;
+    c += texture(u_tex, v_uv - u_dir*1.3846153846).rgb*0.3162162162;
+    c += texture(u_tex, v_uv + u_dir*3.2307692308).rgb*0.0702702703;
+    c += texture(u_tex, v_uv - u_dir*3.2307692308).rgb*0.0702702703;
+    o = vec4(c, 1.0);
+  }`;
+
+  const COMPOSITE_FS = `#version 300 es
+  precision highp float;
+  in vec2 v_uv; uniform sampler2D u_scene; uniform sampler2D u_glow; uniform float u_strength; out vec4 o;
+
+  vec3 shoulder(vec3 c){ return mix(c, 0.7 + 0.3*(1.0 - exp(-(c - 0.7)/0.3)), step(0.7, c)); }
+  void main(){ o = vec4(shoulder(texture(u_scene, v_uv).rgb + texture(u_glow, v_uv).rgb*u_strength), 1.0); }`;
+
+  function compile(type, src) {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src); gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
+    return sh;
+  }
+  function program(vs, fs) {
+    const p = gl.createProgram();
+    gl.attachShader(p, compile(gl.VERTEX_SHADER, vs));
+    gl.attachShader(p, compile(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    const u = {};
+    const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+    for (let i = 0; i < n; i++) {
+      const name = gl.getActiveUniform(p, i).name.replace('[0]', '');
+      u[name] = gl.getUniformLocation(p, name);
+    }
+    return { p, u };
+  }
+
+  const particleProg = program(PARTICLE_VS, PARTICLE_FS);
+  const blurProg = program(QUAD_VS, BLUR_FS);
+  const compProg = program(QUAD_VS, COMPOSITE_FS);
+
+  const data = buildParticles();
+  const particleVao = gl.createVertexArray();
+  gl.bindVertexArray(particleVao);
+  [['a_s0', data.s0, 4], ['a_s1', data.s1, 4], ['a_s2', data.s2, 4], ['a_rand', data.rnd, 4], ['a_thumb', data.isThumb, 1]].forEach(([name, arr, size]) => {
+    const loc = gl.getAttribLocation(particleProg.p, name);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, arr, gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0);
+  });
+
+  const quadVao = gl.createVertexArray();
+  gl.bindVertexArray(quadVao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  [blurProg, compProg].forEach(({ p }) => {
+    const loc = gl.getAttribLocation(p, 'a_pos');
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  });
+  gl.bindVertexArray(null);
+
+  const halfFloat = !!gl.getExtension('EXT_color_buffer_float');
+  function makeTarget(w, h) {
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, halfFloat ? gl.RGBA16F : gl.RGBA8, w, h, 0, gl.RGBA, halfFloat ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    const fb = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+    return { tex, fb, w, h };
+  }
+
+  const view = { w: 0, h: 0, dpr: 1, ppu: 1, scene: null, glowA: null, glowB: null };
+  const promptEl = document.getElementById('prompt');
+  const copyEl = document.getElementById('cardCopy');
+
+  function resize() {
+    view.dpr = Math.min(window.devicePixelRatio || 1, 2);
+    view.w = window.innerWidth; view.h = window.innerHeight;
+    canvas.width = Math.round(view.w * view.dpr);
+    canvas.height = Math.round(view.h * view.dpr);
+    view.ppu = Math.min(view.w / STAGE_W, view.h / STAGE_H);
+    [view.scene, view.glowA, view.glowB].forEach((t) => { if (t) { gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fb); } });
+    const gw = Math.max(1, Math.round(view.w / 2)), gh = Math.max(1, Math.round(view.h / 2));
+    view.scene = makeTarget(Math.max(1, view.w), Math.max(1, view.h));
+    view.glowA = makeTarget(gw, gh);
+    view.glowB = makeTarget(gw, gh);
+    placePrompt();
+    placeCopy();
+  }
+
+  function placeCopy() {
+    const s = view.ppu;
+    copyEl.style.transform = `translate(${view.w / 2 - (CARD.w / 2) * s}px, ${view.h / 2 - (CARD.h / 2) * s}px) scale(${s})`;
+  }
+
+  function fillCopy() {
+    const c = CARD_CONTENT;
+    const q = (sel) => copyEl.querySelector(sel);
+    q('.cc-name').textContent = c.name;
+    q('.cc-tag').textContent = c.tag;
+    q('.cc-amount').textContent = c.amount;
+    q('.cc-per').textContent = c.per;
+    q('.cc-desc').textContent = c.desc;
+    copyEl.querySelectorAll('.cc-feature').forEach((el, i) => { el.textContent = c.features[i]; });
+    q('.cc-cta').textContent = c.cta;
+  }
+
+  function placePrompt() {
+    const left = -INPUT.w / 2 + 40, right = INPUT.btnX - INPUT.btnR - 22;
+    const s = view.ppu;
+    Object.assign(promptEl.style, {
+      left: `${view.w / 2 + left * s}px`,
+      top: `${view.h / 2 - 22 * s}px`,
+      width: `${(right - left) * s}px`,
+      height: `${44 * s}px`,
+      fontSize: `${19 * s}px`,
+    });
+  }
+
+  const alphas = densityAlpha();
+  const state = {
+    shape: SHAPE.input,
+    morph: null,
+    sending: false,
+    pressT0: -1e9,
+    fill: { t0: -1e9, from: 0, to: 0 },
+    ready: 0, hover: 0, hoverTarget: 0, leaving: false,
+  };
+  let scheduled = null;
+  const schedule = (fn, ms) => { cancelScheduled(); scheduled = setTimeout(() => { scheduled = null; fn(); }, ms); };
+  const cancelScheduled = () => { if (scheduled) { clearTimeout(scheduled); scheduled = null; } };
+
+  const clamp01 = (v) => Math.min(Math.max(v, 0), 1);
+  const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+  const fillAt = (now) => {
+    const f = state.fill;
+    return f.from + (f.to - f.from) * easeInOut(clamp01((now - f.t0) / DUR.fill));
+  };
+  const promptText = () => promptEl.textContent.trim();
+
+  function send() {
+    if (state.shape !== SHAPE.input || state.morph || state.sending || !promptText()) return;
+    const now = performance.now();
+    state.sending = true;
+    state.pressT0 = now;
+    state.fill = { t0: now + DUR.fillDelay, from: 0, to: 1 };
+    fillCopy();
+    promptEl.classList.add('is-hidden');
+    schedule(() => startMorph(SHAPE.orb, SWEEP.right), DUR.sendToMorph);
+  }
+
+  function backToInput() {
+    if (state.shape !== SHAPE.card || state.morph || state.leaving) return;
+    state.leaving = true;
+    state.hoverTarget = 0;
+    copyEl.classList.remove('is-visible');
+    schedule(() => { state.leaving = false; startMorph(SHAPE.input, SWEEP.up); }, 140);
+  }
+
+  function pressCta() { state.hover = 1.9; }
+
+  function startMorph(to, sweep) {
+    if (state.morph || to === state.shape) return;
+    if (to === SHAPE.input) { state.fill = { t0: -1e9, from: 0, to: 0 }; state.pressT0 = -1e9; }
+    state.morph = { from: state.shape, to, sweep, t0: performance.now(), dur: reducedMotion ? 700 : DUR.morph };
+  }
+
+  function onMorphEnd(shape) {
+    if (shape === SHAPE.orb) schedule(() => startMorph(SHAPE.card, SWEEP.down), DUR.think);
+    if (shape === SHAPE.card) { state.sending = false; copyEl.classList.add('is-visible'); }
+    if (shape === SHAPE.input) {
+      promptEl.textContent = '';
+      promptEl.classList.remove('is-hidden');
+    }
+  }
+
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  async function until(cond) { while (!cond()) await sleep(50); }
+  async function runShowcase() {
+    for (let k = 0; ; k++) {
+      await until(() => state.shape === SHAPE.input && !state.morph);
+      await sleep(800);
+      for (const ch of PROMPTS[k % PROMPTS.length]) {
+        promptEl.textContent += ch;
+        await sleep(34 + Math.random() * 46);
+      }
+      await sleep(520);
+      send();
+      await until(() => state.shape === SHAPE.card && !state.morph);
+      await sleep(2400);
+      state.hoverTarget = 1;
+      await sleep(380);
+      pressCta();
+      await sleep(700);
+      backToInput();
+    }
+  }
+
+  const LOOK = { grey: 0.68, lit: 0.3, intensity: 1.75, glow: 2.6, point: 1.5 };
+
+  function drawParticles(target, glowPass, uni) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, target.fb);
+    gl.viewport(0, 0, target.w, target.h);
+    gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.useProgram(particleProg.p);
+    const u = particleProg.u;
+    gl.uniform1i(u.u_A, uni.A); gl.uniform1i(u.u_B, uni.B); gl.uniform1f(u.u_t, uni.t);
+    gl.uniform1f(u.u_time, uni.time);
+    gl.uniform1f(u.u_fill, uni.fill); gl.uniform1f(u.u_pressT, uni.pressT);
+    gl.uniform1f(u.u_ready, state.ready); gl.uniform1f(u.u_hover, state.hover);
+    gl.uniform1fv(u.u_alpha, alphas.shape); gl.uniform1f(u.u_thumbAlpha, alphas.thumb);
+    gl.uniform4fv(u.u_sweep, uni.sweep.slice(0, 4)); gl.uniform1f(u.u_sweepB, uni.sweep[4]);
+    gl.uniform2f(u.u_scale, (2 * view.ppu) / view.w, (2 * view.ppu) / view.h);
+    const px = Math.max(1, LOOK.point * view.ppu);
+    const glowPx = Math.max(1, px / 2);
+
+    const glowNorm = (px * px) / (4 * glowPx * glowPx);
+    gl.uniform1f(u.u_pointSize, glowPass ? glowPx : px);
+    gl.uniform1f(u.u_motion, reducedMotion ? 0.35 : 1);
+    gl.uniform1f(u.u_grey, LOOK.grey); gl.uniform1f(u.u_lit, LOOK.lit);
+    gl.uniform1f(u.u_glowPass, glowPass ? 1 : 0);
+    gl.uniform1f(u.u_intensity, LOOK.intensity * (glowPass ? glowNorm : 1));
+    gl.bindVertexArray(particleVao);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE);
+    gl.drawArrays(gl.POINTS, 0, N);
+  }
+
+  function blur(src, dst, dx, dy) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, dst.fb);
+    gl.viewport(0, 0, dst.w, dst.h);
+    gl.disable(gl.BLEND);
+    gl.useProgram(blurProg.p);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, src.tex);
+    gl.uniform1i(blurProg.u.u_tex, 0);
+    gl.uniform2f(blurProg.u.u_dir, dx / src.w, dy / src.h);
+    gl.bindVertexArray(quadVao);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  }
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min((now - last) / 1000, 0.05); last = now;
+    const follow = 1 - Math.exp(-dt * 10);
+    const readyTarget = state.shape === SHAPE.input && !state.sending && promptText() ? 1 : 0;
+    state.ready += (readyTarget - state.ready) * follow;
+    state.hover += (state.hoverTarget - state.hover) * follow;
+
+    let A = state.shape, B = state.shape, t = 1, sweep = SWEEP.right;
+    if (state.morph) {
+      const m = state.morph;
+      t = Math.min((now - m.t0) / m.dur, 1);
+      A = m.from; B = m.to; sweep = m.sweep;
+      if (t >= 1) { state.shape = m.to; state.morph = null; A = B = state.shape; onMorphEnd(state.shape); }
+    }
+
+    const uni = { A, B, t, sweep, time: now / 1000, fill: fillAt(now), pressT: Math.min((now - state.pressT0) / 1000, 10) };
+    drawParticles(view.glowA, true, uni);
+    blur(view.glowA, view.glowB, 1, 0); blur(view.glowB, view.glowA, 0, 1);
+    blur(view.glowA, view.glowB, 2.5, 0); blur(view.glowB, view.glowA, 0, 2.5);
+    drawParticles(view.scene, false, uni);
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.disable(gl.BLEND);
+    gl.useProgram(compProg.p);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, view.scene.tex);
+    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, view.glowA.tex);
+    gl.uniform1i(compProg.u.u_scene, 0); gl.uniform1i(compProg.u.u_glow, 1);
+    gl.uniform1f(compProg.u.u_strength, LOOK.glow);
+    gl.bindVertexArray(quadVao);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+
+    requestAnimationFrame(frame);
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+  requestAnimationFrame(frame);
+  runShowcase();
+
+})();
+</script>
+</body>
+</html>

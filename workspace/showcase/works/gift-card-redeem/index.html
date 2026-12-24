@@ -1,0 +1,2800 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Redeem Gift Card</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%2312110f'/%3E%3Ccircle cx='18.5' cy='5.5' r='2.1' fill='%23ecc78f' opacity='0.9'/%3E%3Cpath d='M10.5 7.5C10.9 10.6 12.9 12.6 16 13C12.9 13.4 10.9 15.4 10.5 18.5C10.1 15.4 8.1 13.4 5 13C8.1 12.6 10.1 10.6 10.5 7.5Z' fill='%23dfd4c2'/%3E%3C/svg%3E"
+    />
+    
+    
+    <link rel="stylesheet" href="/workspace/assets/fonts/gf/inter.css"><link rel="stylesheet" href="/workspace/assets/fonts/gf/jetbrains.css">
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      :root {
+        --sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+        --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+        --gallery-hi: #5b5248;
+        --gallery-mid: #423b33;
+        --gallery-lo: #2b2620;
+
+        --body-top: #141210;
+        --body-mid: #100f0d;
+        --body-bot: #0c0b0a;
+        --surface-elev: #1a1815;
+        --surface-well: #090807;
+
+        --ink-ivory: #eee8dd;
+        --ink-warm: #a39a8c;
+        --ink-muted: #686157;
+
+        --voucher-top: #ede6d9;
+        --voucher-bot: #dfd5c4;
+        --voucher-ink: #1a1714;
+
+        --light-intensity: 0;
+        --light-r: 238;
+        --light-g: 198;
+        --light-b: 138;
+        --light-focus-x: 50%;
+        --slot-lit: 0;
+        --card-lit: 0;
+        --wish-p: 0;
+        --wish-veil: 0;
+        --wish-aura: 0;
+
+        --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: var(--gallery-lo);
+        font-family: var(--sans);
+        color: var(--ink-ivory);
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        text-rendering: optimizeLegibility;
+      }
+
+      button {
+        font: inherit;
+        color: inherit;
+        border: 0;
+        background: none;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      button:focus-visible {
+        outline: 1.5px solid rgba(238, 198, 138, 0.65);
+        outline-offset: 2px;
+      }
+
+      .viewport-shell {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        background: var(--gallery-lo);
+      }
+
+      .stage {
+        position: relative;
+        width: 960px;
+        height: 720px;
+        flex: none;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        transform-origin: center center;
+        background:
+          radial-gradient(
+            ellipse 74% 58% at 50% 24%,
+            rgba(148, 136, 120, 0.28) 0%,
+            rgba(92, 82, 72, 0.08) 54%,
+            rgba(43, 38, 32, 0) 84%
+          ),
+          radial-gradient(
+            ellipse 98% 92% at 50% 48%,
+            var(--gallery-hi) 0%,
+            var(--gallery-mid) 52%,
+            var(--gallery-lo) 100%
+          );
+      }
+
+      .stage::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        opacity: 0.036;
+        mix-blend-mode: overlay;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)' opacity='1'/%3E%3C/svg%3E");
+      }
+
+      #fxCanvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 12;
+      }
+
+      .redeem-slate {
+        position: relative;
+        z-index: 2;
+        width: 372px;
+        padding: 62px 28px 28px;
+        border-radius: 24px;
+        overflow: hidden;
+        background:
+          radial-gradient(
+            ellipse 86% 42% at 50% 0%,
+            rgba(68, 60, 50, 0.18) 0%,
+            rgba(20, 18, 16, 0) 70%
+          ),
+          linear-gradient(180deg, var(--body-top) 0%, var(--body-mid) 48%, var(--body-bot) 100%);
+
+        box-shadow:
+          inset 0 1px 0 rgba(255, 246, 234, 0.075),
+          inset 0 -1px 0 rgba(0, 0, 0, 0.48),
+          0 0 0 0.5px rgba(255, 244, 228, 0.045),
+          0 2px 6px -1px rgba(10, 8, 6, 0.22),
+          0 14px 28px -12px rgba(10, 8, 6, 0.34),
+          0 32px 62px -20px rgba(12, 9, 6, 0.4),
+          0 58px 108px -28px rgba(10, 8, 6, 0.26);
+        user-select: none;
+        -webkit-user-select: none;
+      }
+
+      .redeem-slate::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        opacity: 0.025;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.94' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+        z-index: 1;
+      }
+
+      .beacon-bay {
+        position: absolute;
+        top: 2px;
+        right: 5px;
+        width: 46px;
+        height: 43px;
+        pointer-events: none;
+        z-index: 8;
+      }
+
+      .beacon-recess {
+        position: absolute;
+        top: -6px;
+        right: -8px;
+        width: 72px;
+        height: 24px;
+        border-radius: 50%;
+        background: radial-gradient(
+          ellipse at 68% 28%,
+          rgba(0, 0, 0, 0.38) 0%,
+          rgba(0, 0, 0, 0.12) 58%,
+          transparent 100%
+        );
+      }
+
+      .beacon-gimbal {
+        position: relative;
+        width: 46px;
+        height: 43px;
+        transform-origin: 50% 24%;
+        will-change: transform;
+      }
+
+      .beacon-photo {
+        width: 100%;
+        height: 100%;
+        display: block;
+        object-fit: contain;
+        opacity: calc(0.56 + var(--light-intensity) * 0.38);
+        filter: brightness(calc(0.9 + var(--light-intensity) * 0.22)) contrast(1.08);
+        user-select: none;
+        -webkit-user-drag: none;
+      }
+
+      .beacon-fresnel-glow {
+        position: absolute;
+        left: 50%;
+        bottom: 6.5px;
+        width: 26px;
+        height: 14px;
+        margin-left: -13px;
+        border-radius: 50%;
+        mix-blend-mode: screen;
+        opacity: var(--light-intensity);
+        background: radial-gradient(
+          ellipse at center,
+          rgba(255, 253, 248, 0.96) 0%,
+          rgba(var(--light-r), var(--light-g), var(--light-b), 0.86) 36%,
+          rgba(var(--light-r), var(--light-g), var(--light-b), 0.42) 56%,
+          rgba(var(--light-r), var(--light-g), var(--light-b), 0.64) 70%,
+          rgba(var(--light-r), var(--light-g), var(--light-b), 0) 100%
+        );
+        box-shadow:
+          0 0 11px rgba(var(--light-r), var(--light-g), var(--light-b), 0.72),
+          0 3px 14px rgba(var(--light-r), var(--light-g), var(--light-b), 0.42);
+      }
+
+      #opticalCanvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 6;
+        mix-blend-mode: screen;
+      }
+
+      .ambient-veil {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 3;
+        background: radial-gradient(
+          ellipse 90% 46% at 50% 66%,
+          rgba(10, 9, 8, 0) 20%,
+          rgba(7, 6, 5, 0.64) 100%
+        );
+        opacity: calc(var(--slot-lit) * 0.9);
+      }
+
+      .showcase-block {
+        position: relative;
+        z-index: 4;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        margin-bottom: 24px;
+      }
+
+      .hero-card-stage {
+        position: relative;
+        margin-bottom: 26px;
+        perspective: 900px;
+        will-change: transform, opacity, filter;
+      }
+
+      .hero-card-3d {
+        position: relative;
+        transform-style: preserve-3d;
+        will-change: transform;
+      }
+
+      .hero-card-shadow {
+        position: absolute;
+        left: 14px;
+        right: 14px;
+        bottom: -14px;
+        height: 28px;
+        border-radius: 50%;
+        background: radial-gradient(
+          ellipse at center,
+          rgba(0, 0, 0, 0.92) 0%,
+          rgba(0, 0, 0, 0.5) 52%,
+          transparent 80%
+        );
+        filter: blur(10px);
+        pointer-events: none;
+        will-change: transform, opacity;
+      }
+
+      .hero-gift-card {
+        position: relative;
+        width: 236px;
+        height: 151px;
+        border-radius: 9.3px;
+        overflow: hidden;
+        box-shadow: 0 20px 38px -12px rgba(0, 0, 0, 0.88);
+      }
+
+      .hero-card-photo {
+        width: 100%;
+        height: 100%;
+        display: block;
+        object-fit: cover;
+        user-select: none;
+        -webkit-user-drag: none;
+      }
+
+      .card-emblem {
+        position: absolute;
+        top: 18px;
+        left: 20px;
+        width: 19px;
+        height: 19px;
+        z-index: 3;
+        pointer-events: none;
+        will-change: filter;
+        filter: drop-shadow(0 1px 1.6px rgba(0, 0, 0, 0.72));
+      }
+
+      .card-value-block {
+        position: absolute;
+        top: 17px;
+        right: 20px;
+        z-index: 3;
+        text-align: right;
+        pointer-events: none;
+      }
+
+      .card-price {
+        display: block;
+        font-family: var(--sans);
+        font-size: 18.5px;
+        line-height: 20px;
+        font-weight: 470;
+        letter-spacing: -0.028em;
+        font-variant-numeric: tabular-nums;
+        color: #ddd2bf;
+        text-shadow:
+          0 -0.5px 0 rgba(0, 0, 0, 0.62),
+          0 0.5px 0 rgba(255, 248, 236, 0.15);
+      }
+
+      .card-currency {
+        display: block;
+        margin-top: 3px;
+        font-family: var(--sans);
+        font-size: 6.4px;
+        line-height: 8px;
+        font-weight: 530;
+        letter-spacing: 0.17em;
+        text-transform: uppercase;
+        color: rgba(216, 206, 188, 0.52);
+        text-shadow: 0 1px 1.5px rgba(0, 0, 0, 0.6);
+      }
+
+      .card-footer-label {
+        position: absolute;
+        left: 20px;
+        bottom: 16px;
+        z-index: 3;
+        font-family: var(--sans);
+        font-size: 6.8px;
+        line-height: 10px;
+        font-weight: 520;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: rgba(216, 206, 188, 0.56);
+        text-shadow: 0 1px 1.5px rgba(0, 0, 0, 0.65);
+        pointer-events: none;
+      }
+
+      .hero-card-light-wash {
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        opacity: var(--card-lit);
+        background: radial-gradient(
+          ellipse 88% 92% at 50% 0%,
+          rgba(var(--light-r), var(--light-g), var(--light-b), 0.21) 0%,
+          rgba(var(--light-r), var(--light-g), var(--light-b), 0.06) 52%,
+          transparent 86%
+        );
+        box-shadow: inset 0 0.75px 0 rgba(226, 248, 234, 0.28);
+      }
+
+      .hero-card-grazing {
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        opacity: calc(var(--slot-lit) * 0.45);
+        box-shadow:
+          inset 0.75px 0 0 rgba(var(--light-r), var(--light-g), var(--light-b), 0.22),
+          inset -0.75px 0 0 rgba(var(--light-r), var(--light-g), var(--light-b), 0.22);
+      }
+
+      .hero-card-sweep {
+        position: absolute;
+        inset: -25% -75%;
+        pointer-events: none;
+        background: linear-gradient(
+          112deg,
+          transparent 30%,
+          rgba(236, 252, 242, 0.3) 49%,
+          rgba(255, 246, 218, 0.22) 54%,
+          transparent 70%
+        );
+        transform: translate3d(-100%, 0, 0);
+        opacity: 0;
+      }
+
+      .redeem-slate.is-redeemed .hero-card-sweep {
+        animation: cardSheenSweep 1350ms cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
+      }
+
+      @keyframes cardSheenSweep {
+        0% {
+          transform: translate3d(-85%, 0, 0);
+          opacity: 0;
+        }
+        20% {
+          opacity: 1;
+        }
+        100% {
+          transform: translate3d(95%, 0, 0);
+          opacity: 0;
+        }
+      }
+
+      .hero-live-tail {
+        position: absolute;
+        right: 20px;
+        bottom: 15.5px;
+        z-index: 3;
+        font-family: var(--mono);
+        font-size: 7.8px;
+        line-height: 11px;
+        font-weight: 500;
+        letter-spacing: 0.13em;
+        color: rgba(220, 210, 194, 0.72);
+        font-variant-numeric: tabular-nums;
+        text-shadow: 0 1px 2px rgba(0, 0, 0, 0.72);
+        transition:
+          opacity 320ms ease,
+          transform 380ms var(--ease-out);
+      }
+
+      .redeem-slate.is-redeemed .hero-live-tail {
+        opacity: 0;
+        transform: translate3d(0, -6px, 0);
+      }
+
+      .hero-added-pill {
+        position: absolute;
+        right: 15px;
+        bottom: 12px;
+        z-index: 4;
+        height: 20px;
+        padding: 0 8px;
+        border-radius: 999px;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        background: rgba(18, 30, 23, 0.88);
+        color: #bde8cc;
+        font-family: var(--mono);
+        font-size: 8.2px;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        box-shadow:
+          inset 0 1px 0 rgba(196, 240, 212, 0.18),
+          0 5px 12px rgba(0, 0, 0, 0.55);
+        opacity: 0;
+        transform: translate3d(0, 6px, 0);
+        transition:
+          opacity 360ms var(--ease-out),
+          transform 420ms var(--ease-out);
+      }
+
+      .redeem-slate.is-redeemed .hero-added-pill {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+        transition:
+          opacity 340ms var(--ease-out) 130ms,
+          transform 480ms var(--ease-out) 130ms;
+      }
+
+      .hero-added-pill svg {
+        width: 10px;
+        height: 10px;
+      }
+
+      .header-copy {
+        position: relative;
+        width: 100%;
+        height: 21px;
+        transition:
+          opacity 460ms var(--ease-out),
+          filter 460ms var(--ease-out);
+      }
+
+      .redeem-slate.is-slot-lit .header-copy {
+        opacity: 0.24;
+        filter: brightness(0.75);
+      }
+
+      .slate-title {
+        position: absolute;
+        inset: 0;
+        font-size: 16px;
+        line-height: 21px;
+        font-weight: 500;
+        letter-spacing: -0.018em;
+        color: rgba(218, 210, 196, 0.72);
+        margin-bottom: 0;
+        transition:
+          opacity 420ms var(--ease-out),
+          transform 480ms var(--ease-out),
+          filter 420ms var(--ease-out);
+      }
+
+      .redeem-slate.is-redeemed .slate-title.is-default {
+        opacity: 0;
+        transform: translate3d(0, -6px, 0);
+        filter: blur(2px);
+        pointer-events: none;
+      }
+
+      .slate-title.is-result {
+        color: rgba(220, 234, 224, 0.84);
+        opacity: 0;
+        transform: translate3d(0, 6px, 0);
+        filter: blur(2px);
+        pointer-events: none;
+      }
+
+      .redeem-slate.is-redeemed .slate-title.is-result {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+        filter: blur(0px);
+      }
+
+      .code-section {
+        position: relative;
+        z-index: 7;
+      }
+
+      .field-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 7px;
+        padding: 0 2px;
+      }
+
+      .field-label {
+        font-size: 9.5px;
+        line-height: 13px;
+        font-weight: 540;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--ink-muted);
+        transition: color 360ms ease;
+      }
+
+      .redeem-slate.is-slot-lit .field-label {
+        color: rgba(var(--light-r), var(--light-g), var(--light-b), 0.9);
+      }
+
+      .redeem-slate.is-redeemed .field-label {
+        color: rgba(164, 206, 180, 0.62);
+      }
+
+      .field-counter {
+        font-family: var(--mono);
+        font-size: 9.5px;
+        line-height: 13px;
+        font-weight: 500;
+        letter-spacing: 0.045em;
+        color: var(--ink-muted);
+        font-variant-numeric: tabular-nums;
+        transition: color 320ms ease;
+      }
+
+      .redeem-slate.is-slot-lit .field-counter {
+        color: rgba(238, 232, 221, 0.65);
+      }
+
+      .redeem-slate.is-error .field-counter {
+        color: #e4786e;
+      }
+
+      .redeem-slate.is-wishing .field-counter {
+        color: #f3d28e;
+      }
+
+      .redeem-slate.is-redeemed .field-counter {
+        color: #a9dec0;
+      }
+
+      .code-slot-rig {
+        position: relative;
+        will-change: transform;
+      }
+
+      .code-slot-rig.is-recoiling {
+        animation: invalidRecoil 420ms var(--ease-out);
+      }
+
+      @keyframes invalidRecoil {
+        0% { transform: translate3d(0, 0, 0); }
+        20% { transform: translate3d(-4.5px, 0, 0); }
+        46% { transform: translate3d(3.5px, 0, 0); }
+        72% { transform: translate3d(-1.5px, 0, 0); }
+        100% { transform: translate3d(0, 0, 0); }
+      }
+
+      .code-slot-shadow {
+        position: absolute;
+        left: 10px;
+        right: 10px;
+        bottom: -11px;
+        height: 24px;
+        border-radius: 50%;
+        pointer-events: none;
+        background: radial-gradient(
+          ellipse at center,
+          rgba(0, 0, 0, 0.92) 0%,
+          rgba(0, 0, 0, 0.48) 50%,
+          transparent 78%
+        );
+        filter: blur(8px);
+        opacity: calc(0.16 + var(--slot-lit) * 0.84);
+        transform: translate3d(0, calc(var(--slot-lit) * 3.5px), 0);
+      }
+
+      .code-slot {
+        position: relative;
+        width: 100%;
+        height: 46px;
+        border-radius: 11px;
+        overflow: hidden;
+        cursor: text;
+        background: linear-gradient(180deg, #171512 0%, #1b1916 100%);
+        box-shadow:
+          inset 0 1px 2px rgba(0, 0, 0, 0.55),
+          inset 0 -1px 0 rgba(255, 245, 230, 0.035);
+        transform: translate3d(0, calc(var(--slot-lit) * -1.2px), 0);
+        transition:
+          background 480ms var(--ease-out),
+          box-shadow 480ms var(--ease-out);
+      }
+
+      .redeem-slate.is-redeemed .code-slot {
+        cursor: default;
+        background: linear-gradient(180deg, #141d17 0%, #17221b 100%);
+        box-shadow:
+          inset 0 1px 0 rgba(176, 234, 198, 0.14),
+          inset 0 -1px 0 rgba(0, 0, 0, 0.42);
+      }
+
+      .code-slot-surface-light {
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        opacity: var(--slot-lit);
+        background:
+          radial-gradient(
+            ellipse 54% 165% at var(--light-focus-x) 0%,
+            rgba(var(--light-r), var(--light-g), var(--light-b), 0.36) 0%,
+            rgba(var(--light-r), var(--light-g), var(--light-b), 0.14) 52%,
+            transparent 95%
+          ),
+          linear-gradient(
+            180deg,
+            rgba(var(--light-r), var(--light-g), var(--light-b), 0.14) 0%,
+            rgba(var(--light-r), var(--light-g), var(--light-b), 0.04) 58%,
+            rgba(0, 0, 0, 0.2) 100%
+          );
+      }
+
+      .code-slot-top-edge {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 0;
+        height: 1.4px;
+        pointer-events: none;
+        opacity: var(--slot-lit);
+        background: radial-gradient(
+          ellipse 46% 100% at var(--light-focus-x) 50%,
+          rgba(255, 252, 244, 0.92) 0%,
+          rgba(var(--light-r), var(--light-g), var(--light-b), 0.72) 44%,
+          transparent 100%
+        );
+      }
+
+      .code-input {
+        position: relative;
+        z-index: 3;
+        width: 100%;
+        height: 100%;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        padding: 0 14px;
+        text-align: center;
+        font-family: var(--mono);
+        font-size: 13.8px;
+        line-height: 46px;
+        font-weight: 500;
+        letter-spacing: 0.11em;
+        color: #f4eee4;
+        caret-color: rgb(var(--light-r), var(--light-g), var(--light-b));
+        font-variant-numeric: tabular-nums;
+        text-shadow: 0 1px 5px rgba(0, 0, 0, 0.48);
+        user-select: text;
+        -webkit-user-select: text;
+        transition:
+          opacity 340ms var(--ease-out),
+          transform 400ms var(--ease-out),
+          filter 340ms var(--ease-out);
+      }
+
+      .redeem-slate.is-redeemed .code-input {
+        opacity: 0;
+        transform: translate3d(0, -7px, 0);
+        filter: blur(2px);
+        pointer-events: none;
+      }
+
+      .balance-readout {
+        position: absolute;
+        inset: 0;
+        z-index: 4;
+        padding: 0 15px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        pointer-events: none;
+        opacity: 0;
+        transform: translate3d(0, 7px, 0);
+        filter: blur(2px);
+        transition:
+          opacity 420ms var(--ease-out) 110ms,
+          transform 500ms var(--ease-out) 110ms,
+          filter 420ms var(--ease-out) 110ms;
+      }
+
+      .redeem-slate.is-redeemed .balance-readout {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+        filter: blur(0px);
+      }
+
+      .balance-label {
+        font-size: 11.4px;
+        line-height: 15px;
+        font-weight: 470;
+        letter-spacing: -0.005em;
+        color: rgba(196, 224, 206, 0.66);
+      }
+
+      .balance-right {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .balance-delta {
+        font-family: var(--mono);
+        font-size: 9.6px;
+        line-height: 12px;
+        font-weight: 600;
+        letter-spacing: 0.03em;
+        color: #9be0b5;
+        padding: 3px 6.5px;
+        border-radius: 999px;
+        background: rgba(155, 224, 181, 0.11);
+        font-variant-numeric: tabular-nums;
+      }
+
+      .balance-amount {
+        font-family: var(--mono);
+        font-size: 14.4px;
+        line-height: 18px;
+        font-weight: 560;
+        letter-spacing: -0.01em;
+        color: #edf5ef;
+        font-variant-numeric: tabular-nums;
+        text-shadow: 0 1px 4px rgba(0, 0, 0, 0.42);
+      }
+
+      .code-input::placeholder {
+        color: rgba(176, 166, 150, 0.24);
+        letter-spacing: 0.11em;
+      }
+
+      .code-input::selection {
+        background: rgba(var(--light-r), var(--light-g), var(--light-b), 0.28);
+        color: #ffffff;
+      }
+
+      .status-reserve {
+        position: relative;
+        height: 24px;
+        margin-top: 7px;
+        margin-bottom: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+      }
+
+      .status-capsule {
+        position: absolute;
+        top: 2px;
+        left: 0;
+        right: 0;
+        height: 18px;
+        padding: 0 3px;
+        background: transparent;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 10.4px;
+        line-height: 14px;
+        font-weight: 430;
+        letter-spacing: -0.002em;
+        pointer-events: none;
+        opacity: 0;
+        transform: translate3d(0, -4px, 0);
+        filter: blur(2px);
+        transition:
+          opacity 300ms var(--ease-out),
+          transform 340ms var(--ease-out),
+          filter 300ms var(--ease-out),
+          color 320ms ease;
+      }
+
+      .status-capsule.is-visible {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+        filter: blur(0px);
+      }
+
+      .status-capsule[data-tone="error"] {
+        color: rgba(232, 168, 160, 0.78);
+      }
+
+      .status-capsule[data-tone="wish"] {
+        color: rgba(240, 212, 158, 0.84);
+      }
+
+      .status-capsule[data-tone="success"] {
+        color: rgba(178, 218, 192, 0.7);
+      }
+
+      .status-icon {
+        width: 11px;
+        height: 11px;
+        flex: none;
+        opacity: 0.88;
+      }
+
+      .status-capsule[data-tone="error"] .status-icon {
+        color: #df7066;
+      }
+
+      .status-capsule[data-tone="wish"] .status-icon {
+        color: #eec67a;
+      }
+
+      .status-capsule[data-tone="success"] .status-icon {
+        color: #82cca0;
+      }
+
+      .cta-wrap {
+        position: relative;
+        z-index: 7;
+        margin-top: 4px;
+      }
+
+      .cta-underglow {
+        position: absolute;
+        inset: -1px;
+        border-radius: 12px;
+        pointer-events: none;
+        opacity: 0;
+        box-shadow: 0 0 22px -4px rgba(var(--light-r), var(--light-g), var(--light-b), 0.34);
+        transition: opacity 280ms var(--ease-out);
+      }
+
+      .redeem-slate:not(.is-redeemed) .cta-wrap:hover .cta-underglow {
+        opacity: calc(0.22 + var(--slot-lit) * 0.72);
+      }
+
+      .cta-wish-aura {
+        position: absolute;
+        inset: -1.5px;
+        border-radius: 12.5px;
+        pointer-events: none;
+        opacity: calc(var(--wish-aura) * 0.96);
+        box-shadow:
+          0 0 28px -2px rgba(246, 198, 114, 0.56),
+          0 0 10px 0 rgba(255, 232, 178, 0.36);
+      }
+
+      .actuator-btn {
+        position: relative;
+        width: 100%;
+        height: 42px;
+        border-radius: 11px;
+        display: block;
+        padding: 0;
+        overflow: hidden;
+        touch-action: none;
+        background: #191512;
+
+        box-shadow:
+          0 1.25px 0 #7b705e,
+          0 10px 20px -7px rgba(0, 0, 0, 0.68);
+        transition:
+          transform 320ms var(--ease-out),
+          box-shadow 440ms var(--ease-out);
+      }
+
+      .actuator-bg {
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        transition:
+          opacity 440ms var(--ease-out),
+          filter 340ms var(--ease-out);
+      }
+
+      .actuator-bg-wish {
+        z-index: 1;
+        opacity: 1;
+        background:
+          radial-gradient(
+            ellipse 76% 120% at 50% 0%,
+            rgba(238, 198, 134, 0.1) 0%,
+            transparent 72%
+          ),
+          linear-gradient(180deg, #241e19 0%, #191512 100%);
+        box-shadow:
+          inset 0 1px 0 rgba(244, 214, 162, 0.18),
+          inset 0 -1px 0 rgba(0, 0, 0, 0.58);
+      }
+
+      .actuator-bg-default {
+        z-index: 2;
+        opacity: 1;
+        background:
+          linear-gradient(
+            118deg,
+            rgba(255, 253, 248, 0.48) 0%,
+            rgba(255, 253, 248, 0) 44%,
+            rgba(255, 253, 248, 0.24) 68%,
+            rgba(255, 253, 248, 0.04) 100%
+          ),
+          linear-gradient(180deg, #eae2d4 0%, #dcd1be 52%, #cfc1ab 100%);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 254, 248, 0.94),
+          inset 0 -1px 0 rgba(108, 94, 72, 0.34);
+      }
+
+      .actuator-bg-redeemed {
+        z-index: 3;
+        opacity: 0;
+        background: linear-gradient(180deg, #1b2820 0%, #141f18 100%);
+        box-shadow:
+          inset 0 1px 0 rgba(190, 238, 206, 0.14),
+          inset 0 -1px 0 rgba(0, 0, 0, 0.44);
+      }
+
+      .redeem-slate.is-slot-lit:not(.is-error):not(.is-redeemed) .actuator-bg-default {
+        filter: brightness(0.8) saturate(0.93);
+      }
+
+      .redeem-slate.is-error .actuator-bg-default {
+        opacity: 0;
+      }
+
+      .redeem-slate.is-redeemed .actuator-bg-default {
+        opacity: 0;
+        transition-duration: 360ms;
+      }
+
+      .redeem-slate.is-redeemed .actuator-bg-redeemed {
+        opacity: 1;
+        transition-duration: 480ms;
+      }
+
+      .actuator-btn:hover .actuator-bg {
+        filter: brightness(1.05);
+      }
+
+      .redeem-slate.is-slot-lit:not(.is-error):not(.is-redeemed) .actuator-btn:hover .actuator-bg-default {
+        filter: brightness(0.98);
+      }
+
+      .actuator-btn::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 6;
+        opacity: 0.045;
+        mix-blend-mode: multiply;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.45' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100' height='100' filter='url(%23m)' opacity='1'/%3E%3C/svg%3E");
+      }
+
+      .actuator-content {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 0 16px;
+        z-index: 4;
+      }
+
+      .actuator-pane {
+        pointer-events: none;
+        transition:
+          opacity 300ms var(--ease-out),
+          transform 420ms var(--ease-out),
+          filter 320ms var(--ease-out);
+      }
+
+      .actuator-pane.is-default {
+        color: #191612;
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+        filter: blur(0px);
+        transition-delay: 80ms;
+      }
+
+      .actuator-pane.is-wish {
+        color: #f1e6d4;
+        opacity: 0;
+        transform: translate3d(0, 6px, 0);
+        filter: blur(2px);
+        transition-delay: 0ms;
+      }
+
+      .actuator-pane.is-redeemed {
+        z-index: 6;
+        color: #d2f0dc;
+        opacity: 0;
+        transform: translate3d(0, 6px, 0);
+        filter: blur(2px);
+        transition-delay: 0ms;
+      }
+
+      .redeem-slate.is-slot-lit:not(.is-error):not(.is-redeemed) .actuator-pane.is-default {
+        opacity: 0.86;
+      }
+
+      .redeem-slate.is-error .actuator-pane.is-default,
+      .redeem-slate.is-redeemed .actuator-pane.is-default {
+        opacity: 0;
+        transform: translate3d(0, -6px, 0);
+        filter: blur(2px);
+        transition-duration: 240ms;
+        transition-delay: 0ms;
+      }
+
+      .redeem-slate.is-error .actuator-pane.is-wish {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+        filter: blur(0px);
+        transition-duration: 380ms;
+        transition-delay: 75ms;
+      }
+
+      .redeem-slate.is-redeemed .actuator-pane.is-wish {
+        opacity: 0;
+        transform: translate3d(0, -6px, 0);
+        filter: blur(2px);
+        transition-duration: 180ms;
+        transition-delay: 0ms;
+      }
+
+      .redeem-slate.is-redeemed .actuator-pane.is-redeemed {
+        opacity: 1;
+        transform: translate3d(0, 0, 0);
+        filter: blur(0px);
+        transition-duration: 400ms;
+        transition-delay: 165ms;
+      }
+
+      .wish-invite-sheen {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: 2;
+        opacity: 0;
+        background: linear-gradient(
+          106deg,
+          transparent 30%,
+          rgba(255, 224, 166, 0.1) 50%,
+          transparent 70%
+        );
+        transform: translate3d(-110%, 0, 0);
+        transition: opacity 260ms ease;
+      }
+
+      .redeem-slate.is-error:not(.is-wishing) .wish-invite-sheen {
+        opacity: 1;
+        animation: wishInviteGlide 3.4s ease-in-out infinite;
+      }
+
+      @keyframes wishInviteGlide {
+        0%, 26% { transform: translate3d(-110%, 0, 0); }
+        68%, 100% { transform: translate3d(115%, 0, 0); }
+      }
+
+      .wish-fill-layer {
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        overflow: hidden;
+        z-index: 5;
+        pointer-events: none;
+        color: #181410;
+        opacity: var(--wish-veil);
+        background:
+          linear-gradient(
+            104deg,
+            rgba(255, 254, 246, 0.42) 0%,
+            rgba(255, 250, 234, 0) 38%,
+            rgba(255, 252, 240, 0.28) 68%,
+            rgba(255, 254, 248, 0.52) 100%
+          ),
+          linear-gradient(90deg, #ddc08a 0%, #edd4a2 48%, #f8e6be 84%, #fff1cf 100%);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 254, 248, 0.96),
+          inset 0 -1px 0 rgba(124, 96, 48, 0.34);
+        clip-path: inset(0 calc((1 - var(--wish-p)) * 100%) 0 0);
+        will-change: clip-path, opacity;
+      }
+
+      .wish-fill-layer .actuator-content {
+        transition:
+          opacity 190ms var(--ease-out),
+          transform 260ms var(--ease-out),
+          filter 190ms var(--ease-out);
+      }
+
+      .redeem-slate.is-wish-dissolving .wish-fill-layer .actuator-content {
+        opacity: 0;
+        transform: translate3d(0, -5px, 0);
+        filter: blur(2px);
+      }
+
+      .wish-fill-layer .actuator-label,
+      .wish-fill-layer .actuator-amount {
+        text-shadow: 0 0.75px 0 rgba(255, 253, 242, 0.58);
+      }
+
+      .wish-fill-layer .actuator-sep {
+        background: rgba(24, 20, 16, 0.24);
+      }
+
+      .wish-leading-edge {
+        position: absolute;
+        top: -5px;
+        bottom: -5px;
+        width: 2.5px;
+        left: calc(var(--wish-p) * 100%);
+        margin-left: -1.25px;
+        z-index: 7;
+        pointer-events: none;
+        opacity: 0;
+        background: linear-gradient(
+          180deg,
+          rgba(255, 250, 232, 0.25) 0%,
+          #fffdf7 50%,
+          rgba(255, 250, 232, 0.25) 100%
+        );
+        box-shadow:
+          0 0 12px 3px rgba(255, 224, 152, 0.9),
+          0 0 26px 7px rgba(244, 186, 86, 0.52);
+        transition: opacity 160ms ease;
+      }
+
+      .redeem-slate.is-wishing .wish-leading-edge {
+        opacity: 1;
+      }
+
+      .actuator-star {
+        position: relative;
+        z-index: 2;
+        width: 12px;
+        height: 12px;
+        flex: none;
+        transform: rotate(calc(var(--wish-p) * 180deg)) scale(calc(1 + var(--wish-p) * 0.16));
+      }
+
+      .actuator-pane.is-wish .actuator-star {
+        color: #efd093;
+      }
+
+      .wish-fill-layer .actuator-star {
+        color: #191510;
+      }
+
+      .actuator-label {
+        position: relative;
+        z-index: 2;
+        font-size: 12.6px;
+        font-weight: 600;
+        letter-spacing: -0.015em;
+        text-shadow: 0 0.75px 0 rgba(255, 253, 246, 0.56);
+      }
+
+      .actuator-sep {
+        position: relative;
+        z-index: 2;
+        width: 1px;
+        height: 11px;
+        background: rgba(25, 22, 18, 0.22);
+      }
+
+      .actuator-amount {
+        position: relative;
+        z-index: 2;
+        font-family: var(--mono);
+        font-size: 11.4px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        font-variant-numeric: tabular-nums;
+        opacity: 0.8;
+        text-shadow: 0 0.75px 0 rgba(255, 253, 246, 0.45);
+      }
+
+      .actuator-icon {
+        position: relative;
+        z-index: 2;
+        width: 12.5px;
+        height: 12.5px;
+        opacity: 0.78;
+        transition: transform 280ms var(--ease-out), opacity 220ms ease;
+      }
+
+      .actuator-pane.is-wish .actuator-label,
+      .actuator-pane.is-wish .actuator-amount {
+        text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55);
+      }
+
+      .actuator-pane.is-wish .actuator-sep {
+        background: rgba(244, 224, 188, 0.22);
+      }
+
+      .actuator-pane.is-redeemed .actuator-label {
+        text-shadow: none;
+      }
+
+      .actuator-pane.is-redeemed .actuator-icon {
+        color: #9be0b5;
+        opacity: 0.94;
+      }
+
+      .redeem-slate.is-error .actuator-btn {
+        box-shadow:
+          0 1px 0 #0d0b09,
+          0 10px 22px -8px rgba(0, 0, 0, 0.7);
+      }
+
+      .redeem-slate.is-redeemed .actuator-btn {
+        box-shadow:
+          0 1px 0 #0c130f,
+          0 10px 22px -8px rgba(0, 0, 0, 0.56);
+      }
+
+      .actuator-btn:hover .actuator-pane.is-default .actuator-icon {
+        transform: translate3d(2px, 0, 0);
+        opacity: 1;
+      }
+
+      .actuator-btn:hover .actuator-pane.is-redeemed .actuator-icon {
+        transform: rotate(-28deg);
+        opacity: 1;
+      }
+
+      .actuator-btn:active,
+      .actuator-btn.is-pressed,
+      .redeem-slate.is-wishing .actuator-btn {
+        transform: translate3d(0, 1.35px, 0) scale(0.993);
+      }
+
+      .redeem-slate.is-wish-nudge .actuator-btn {
+        animation: wishNudge 340ms var(--ease-out);
+      }
+
+      @keyframes wishNudge {
+        0% { transform: scale(1); }
+        38% { transform: scale(0.986); }
+        72% { transform: scale(1.01); }
+        100% { transform: scale(1); }
+      }
+
+      .redeem-slate.is-wishing-peak .actuator-btn {
+        animation: wishTensionTremor 120ms ease-in-out infinite;
+      }
+
+      @keyframes wishTensionTremor {
+        0% { transform: translate3d(-0.45px, 1.35px, 0) scale(0.993); }
+        25% { transform: translate3d(0.5px, 1.18px, 0) scale(0.994); }
+        50% { transform: translate3d(-0.4px, 1.52px, 0) scale(0.992); }
+        75% { transform: translate3d(0.45px, 1.26px, 0) scale(0.994); }
+        100% { transform: translate3d(-0.45px, 1.35px, 0) scale(0.993); }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.01ms !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="viewport-shell">
+      <div class="stage" id="stage">
+        <section class="redeem-slate" id="redeemSlate" aria-label="Redeem Gift Card">
+
+          <div class="beacon-bay" id="beaconBay" aria-hidden="true">
+            <div class="beacon-recess"></div>
+            <div class="beacon-gimbal" id="beaconGimbal">
+              <img
+                class="beacon-photo"
+                src="data:image/webp;base64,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"
+                alt=""
+                decoding="async"
+              />
+              <div class="beacon-fresnel-glow"></div>
+            </div>
+          </div>
+
+          <canvas id="opticalCanvas" aria-hidden="true"></canvas>
+          <div class="ambient-veil" aria-hidden="true"></div>
+
+          <header class="showcase-block">
+            <div class="hero-card-stage" id="heroCardStage">
+              <div class="hero-card-shadow" id="heroCardShadow" aria-hidden="true"></div>
+              <div class="hero-card-3d" id="heroCard3d">
+                <div class="hero-gift-card" id="heroGiftCard" aria-hidden="true">
+                <img
+                  class="hero-card-photo"
+                  src="data:image/webp;base64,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"
+                  alt=""
+                  decoding="async"
+                />
+                <div class="hero-card-light-wash"></div>
+                <div class="hero-card-grazing"></div>
+                <div class="hero-card-sweep"></div>
+
+                <svg class="card-emblem" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="starFacetLight" x1="4" y1="3" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stop-color="#f2eadb" />
+                      <stop offset="55%" stop-color="#d2c5b0" />
+                      <stop offset="100%" stop-color="#a89b86" />
+                    </linearGradient>
+                    <linearGradient id="starFacetMid" x1="16" y1="4" x2="28" y2="28" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stop-color="#cfc2ad" />
+                      <stop offset="100%" stop-color="#8b7f6e" />
+                    </linearGradient>
+                    <linearGradient id="starFacetShade" x1="12" y1="16" x2="28" y2="29" gradientUnits="userSpaceOnUse">
+                      <stop offset="0%" stop-color="#a79a86" />
+                      <stop offset="100%" stop-color="#696052" />
+                    </linearGradient>
+                  </defs>
+
+                  <path
+                    d="M16 1.5C16.85 9.9 22.1 15.15 30.5 16C22.1 16.85 16.85 22.1 16 30.5C15.15 22.1 9.9 16.85 1.5 16C9.9 15.15 15.15 9.9 16 1.5Z"
+                    fill="#141210"
+                  />
+
+                  <path
+                    d="M15.35 3.4C14.3 10.1 10.1 14.3 3.4 15.35C9.4 14.95 14.95 9.4 15.35 3.4Z"
+                    fill="url(#starFacetLight)"
+                  />
+                  <path
+                    d="M15.3 3.4C14.5 9.9 9.9 14.5 3.4 15.3L14.5 14.5L15.3 3.4Z"
+                    fill="url(#starFacetLight)"
+                  />
+
+                  <path
+                    d="M16.7 3.4C17.5 9.9 22.1 14.5 28.6 15.3L17.5 14.5L16.7 3.4Z"
+                    fill="url(#starFacetMid)"
+                  />
+
+                  <path
+                    d="M3.4 16.7C9.9 17.5 14.5 22.1 15.3 28.6L14.5 17.5L3.4 16.7Z"
+                    fill="url(#starFacetMid)"
+                  />
+
+                  <path
+                    d="M28.6 16.7C22.1 17.5 17.5 22.1 16.7 28.6L17.5 17.5L28.6 16.7Z"
+                    fill="url(#starFacetShade)"
+                  />
+
+                  <path
+                    d="M16 13.6L18.4 16L16 18.4L13.6 16Z"
+                    fill="#181613"
+                    opacity="0.72"
+                  />
+                </svg>
+                <div class="card-value-block">
+                  <span class="card-price">$100</span>
+                  <span class="card-currency">USD CREDIT</span>
+                </div>
+                <span class="card-footer-label">STORE GIFT CARD</span>
+                <span class="hero-live-tail" id="heroCardTail">••••  ••••</span>
+                <span class="hero-added-pill">
+                  <svg viewBox="0 0 16 16" fill="none">
+                    <circle cx="8" cy="8" r="6.2" stroke="currentColor" stroke-width="1.45" />
+                    <path
+                      d="M5.3 8.2L7.1 10L10.8 6.2"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    />
+                  </svg>
+                  +$100 Added
+                </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="header-copy">
+              <h1 class="slate-title is-default">Redeem Gift Card</h1>
+              <p class="slate-title is-result" id="resultTitle" aria-hidden="true">Wish Granted</p>
+            </div>
+          </header>
+
+          <div class="code-section">
+            <div class="field-meta">
+              <label class="field-label" id="fieldLabel" for="codeInput">Code</label>
+              <span class="field-counter" id="fieldCounter">0 / 16</span>
+            </div>
+
+            <div class="code-slot-rig" id="codeSlotRig">
+              <div class="code-slot-shadow" aria-hidden="true"></div>
+              <div class="code-slot" id="codeSlot">
+                <div class="code-slot-surface-light" aria-hidden="true"></div>
+                <div class="code-slot-top-edge" aria-hidden="true"></div>
+                <input
+                  id="codeInput"
+                  class="code-input"
+                  type="text"
+                  inputmode="text"
+                  autocomplete="off"
+                  autocorrect="off"
+                  autocapitalize="characters"
+                  spellcheck="false"
+                  maxlength="22"
+                  value=""
+                  placeholder="XXXX  XXXX  XXXX  XXXX"
+                  aria-describedby="statusText"
+                />
+                <div class="balance-readout" id="balanceReadout" aria-live="polite">
+                  <span class="balance-label">Account Balance</span>
+                  <span class="balance-right">
+                    <span class="balance-delta">+$100</span>
+                    <span class="balance-amount" id="balanceAmount">$24.50</span>
+                  </span>
+                </div>
+              </div>
+            </div>
+
+            <div class="status-reserve">
+              <div class="status-capsule" id="statusCapsule" data-tone="error" role="status" aria-live="polite">
+                <svg class="status-icon" id="statusIconError" viewBox="0 0 16 16" fill="none">
+                  <circle cx="8" cy="8" r="6.25" stroke="currentColor" stroke-width="1.35" />
+                  <path d="M8 4.9V8.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+                  <circle cx="8" cy="11.1" r="0.8" fill="currentColor" />
+                </svg>
+                <svg class="status-icon" id="statusIconWish" viewBox="0 0 16 16" fill="none" style="display: none">
+                  <path
+                    d="M8 1.5C8.35 5.15 10.85 7.65 14.5 8C10.85 8.35 8.35 10.85 8 14.5C7.65 10.85 5.15 8.35 1.5 8C5.15 7.65 7.65 5.15 8 1.5Z"
+                    fill="currentColor"
+                  />
+                </svg>
+                <svg class="status-icon" id="statusIconSuccess" viewBox="0 0 16 16" fill="none" style="display: none">
+                  <circle cx="8" cy="8" r="6.25" stroke="currentColor" stroke-width="1.35" />
+                  <path
+                    d="M5.4 8.2L7.15 9.95L10.75 6.35"
+                    stroke="currentColor"
+                    stroke-width="1.45"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+                <span id="statusText">Code not recognized. Double-check and try again.</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="cta-wrap" id="ctaWrap">
+            <div class="cta-underglow" aria-hidden="true"></div>
+            <div class="cta-wish-aura" aria-hidden="true"></div>
+            <button type="button" class="actuator-btn" id="redeemBtn" aria-label="Redeem $100">
+              <span class="actuator-bg actuator-bg-wish" aria-hidden="true"></span>
+              <span class="actuator-bg actuator-bg-default" aria-hidden="true"></span>
+              <span class="actuator-bg actuator-bg-redeemed" aria-hidden="true"></span>
+              <span class="wish-invite-sheen" aria-hidden="true"></span>
+
+              <span class="actuator-content actuator-pane is-default" aria-hidden="true">
+                <span class="actuator-label">Redeem</span>
+                <span class="actuator-sep"></span>
+                <span class="actuator-amount">$100</span>
+                <svg class="actuator-icon" viewBox="0 0 16 16" fill="none">
+                  <path
+                    d="M3.5 8H12.5M8.8 4.4L12.5 8L8.8 11.6"
+                    stroke="currentColor"
+                    stroke-width="1.55"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </span>
+
+              <span class="actuator-content actuator-pane is-wish" aria-hidden="true">
+                <svg class="actuator-star" viewBox="0 0 16 16" fill="none">
+                  <path
+                    d="M8 1.4C8.35 5.1 10.9 7.65 14.6 8C10.9 8.35 8.35 10.9 8 14.6C7.65 10.9 5.1 8.35 1.4 8C5.1 7.65 7.65 5.1 8 1.4Z"
+                    fill="currentColor"
+                  />
+                </svg>
+                <span class="actuator-label">Hold to Wish</span>
+                <span class="actuator-sep"></span>
+                <span class="actuator-amount">$100</span>
+              </span>
+
+              <span class="actuator-content actuator-pane is-redeemed" aria-hidden="true">
+                <span class="actuator-label">Redeem Another</span>
+                <svg class="actuator-icon" viewBox="0 0 16 16" fill="none">
+                  <path
+                    d="M12.6 8a4.6 4.6 0 1 1-1.35-3.25M12.6 3.5v2.4h-2.4"
+                    stroke="currentColor"
+                    stroke-width="1.45"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </span>
+
+              <span class="wish-fill-layer" id="wishFillLayer" aria-hidden="true">
+                <span class="actuator-content">
+                  <svg class="actuator-star" viewBox="0 0 16 16" fill="none">
+                    <path
+                      d="M8 1.4C8.35 5.1 10.9 7.65 14.6 8C10.9 8.35 8.35 10.9 8 14.6C7.65 10.9 5.1 8.35 1.4 8C5.1 7.65 7.65 5.1 8 1.4Z"
+                      fill="currentColor"
+                    />
+                  </svg>
+                  <span class="actuator-label">Hold to Wish</span>
+                  <span class="actuator-sep"></span>
+                  <span class="actuator-amount">$100</span>
+                </span>
+              </span>
+
+              <span class="wish-leading-edge" id="wishLeadingEdge" aria-hidden="true"></span>
+            </button>
+          </div>
+        </section>
+
+        <canvas id="fxCanvas" aria-hidden="true"></canvas>
+      </div>
+    </div>
+
+    <script>
+      (() => {
+        const stage = document.getElementById("stage");
+        const slate = document.getElementById("redeemSlate");
+        const canvas = document.getElementById("opticalCanvas");
+        const ctx = canvas.getContext("2d");
+        const fxCanvas = document.getElementById("fxCanvas");
+        const fxCtx = fxCanvas.getContext("2d");
+        const beaconBay = document.getElementById("beaconBay");
+        const beaconGimbal = document.getElementById("beaconGimbal");
+        const heroCardStage = document.getElementById("heroCardStage");
+        const heroCardShadow = document.getElementById("heroCardShadow");
+        const heroCard3d = document.getElementById("heroCard3d");
+        const heroGiftCard = document.getElementById("heroGiftCard");
+        const cardEmblem = document.querySelector(".card-emblem");
+        const heroCardTail = document.getElementById("heroCardTail");
+        const codeSlot = document.getElementById("codeSlot");
+        const codeSlotRig = document.getElementById("codeSlotRig");
+        const codeInput = document.getElementById("codeInput");
+        const resultTitle = document.getElementById("resultTitle");
+        const fieldLabel = document.getElementById("fieldLabel");
+        const fieldCounter = document.getElementById("fieldCounter");
+        const balanceAmount = document.getElementById("balanceAmount");
+        const statusCapsule = document.getElementById("statusCapsule");
+        const statusIconError = document.getElementById("statusIconError");
+        const statusIconWish = document.getElementById("statusIconWish");
+        const statusIconSuccess = document.getElementById("statusIconSuccess");
+        const statusText = document.getElementById("statusText");
+        const redeemBtn = document.getElementById("redeemBtn");
+
+        const VALID_CODE = "X7K4M9Q2R3V8N6P1";
+
+        let stageScale = 1;
+        function fitStage() {
+          const vw = window.innerWidth;
+          const vh = window.innerHeight;
+          stageScale = Math.max(0.32, Math.min(vw / 960, vh / 720, 1));
+          stage.style.transform = `scale(${stageScale.toFixed(4)})`;
+        }
+        fitStage();
+
+        function sanitizeRaw(val) {
+          return val.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 16);
+        }
+
+        function formatGrouped(raw) {
+          const parts = [];
+          for (let i = 0; i < raw.length; i += 4) parts.push(raw.slice(i, i + 4));
+          return parts.join("  ");
+        }
+
+        function getRawCode() {
+          return sanitizeRaw(codeInput.value);
+        }
+
+        function syncHeroCardTail() {
+          const raw = getRawCode();
+          if (raw.length >= 4) {
+            heroCardTail.textContent = `••••  ${raw.slice(-4)}`;
+          } else if (raw.length > 0) {
+            heroCardTail.textContent = `••••  ${raw.padEnd(4, "·")}`;
+          } else {
+            heroCardTail.textContent = "••••  ••••";
+          }
+        }
+
+        function computeFocusXNormalized() {
+          const raw = getRawCode();
+          if (document.activeElement === codeInput && typeof codeInput.selectionStart === "number") {
+            const caretRaw = sanitizeRaw(codeInput.value.slice(0, codeInput.selectionStart)).length;
+            return 0.22 + Math.min(1, Math.max(0, caretRaw / 16)) * 0.56;
+          }
+          if (raw.length > 0 && raw.length < 16) return 0.22 + (raw.length / 16) * 0.56;
+          return 0.5;
+        }
+
+        const PALETTES = {
+          idle: { r: 238, g: 198, b: 138, intensity: 0, slotLit: 0, cardLit: 0, spread: 0.19 },
+          focus: { r: 238, g: 198, b: 138, intensity: 1.0, slotLit: 1.0, cardLit: 0, spread: 0.185 },
+          error: { r: 232, g: 82, b: 74, intensity: 1.05, slotLit: 1.02, cardLit: 0, spread: 0.145 },
+          success: { r: 174, g: 228, b: 194, intensity: 0.88, slotLit: 0, cardLit: 0.94, spread: 0.28 },
+          settled: { r: 174, g: 228, b: 194, intensity: 0.24, slotLit: 0, cardLit: 0.28, spread: 0.25 },
+        };
+
+        const optical = {
+          mode: "idle",
+          r: 238,
+          g: 198,
+          b: 138,
+          intensity: 0,
+          slotLit: 0,
+          cardLit: 0,
+          spread: 0.22,
+          focusX: 0.5,
+          aimY: 298,
+          targetR: 238,
+          targetG: 198,
+          targetB: 138,
+          targetIntensity: 0,
+          targetSlotLit: 0,
+          targetCardLit: 0,
+          targetSpread: 0.22,
+          targetFocusX: 0.5,
+          targetAimY: 298,
+        };
+
+        const geom = {
+          w: 372,
+          h: 454,
+          beaconX: 332,
+          beaconPivotY: 16,
+          beaconLensY: 34,
+          slotY: 306,
+          cardY: 138,
+
+          stageCardX: 480,
+          stageCardY: 245,
+          stageStarX: 392,
+          stageStarY: 196,
+          stageBtnLeft: 322,
+          stageBtnWidth: 316,
+          stageBtnY: 505,
+        };
+
+        const motes = Array.from({ length: 36 }, (_, i) => ({
+          x: 0.08 + (((i + 1) * 0.7548776662) % 1) * 0.84,
+          y: 0.09 + (((i + 1) * 0.569840291) % 1) * 0.66,
+          r: 0.65 + (i % 4) * 0.26,
+          vx: (i % 2 === 0 ? 1 : -1) * (0.0022 + (i % 5) * 0.0007),
+          vy: -(0.0034 + (i % 4) * 0.0014),
+          phase: i * 1.29,
+          alpha: 0.36 + (i % 5) * 0.12,
+        }));
+
+        function measureGeometry() {
+          geom.w = slate.offsetWidth || 372;
+          geom.h = slate.offsetHeight || 454;
+          const stRect = stage.getBoundingClientRect();
+          const sRect = slate.getBoundingClientRect();
+          const bRect = beaconBay.getBoundingClientRect();
+          const slotRect = codeSlot.getBoundingClientRect();
+          const cardRect = heroGiftCard.getBoundingClientRect();
+          const btnRect = redeemBtn.getBoundingClientRect();
+
+          if (stageScale > 0 && slotRect.height > 0) {
+            geom.beaconX = (bRect.left + bRect.width * 0.5 - sRect.left) / stageScale;
+            geom.beaconPivotY = (bRect.top - sRect.top) / stageScale + (bRect.height / stageScale) * 0.24;
+            geom.beaconLensY = (bRect.top - sRect.top) / stageScale + (bRect.height / stageScale) * 0.66;
+            geom.slotY = (slotRect.top - sRect.top) / stageScale + 8;
+            geom.cardY = (cardRect.top + cardRect.height * 0.5 - sRect.top) / stageScale;
+
+            geom.stageCardX = (cardRect.left + cardRect.width * 0.5 - stRect.left) / stageScale;
+            geom.stageCardY = (cardRect.top + cardRect.height * 0.5 - stRect.top) / stageScale;
+            geom.stageStarX = (cardRect.left - stRect.left) / stageScale + 29.5;
+            geom.stageStarY = (cardRect.top - stRect.top) / stageScale + 27.5;
+            geom.stageBtnLeft = (btnRect.left - stRect.left) / stageScale;
+            geom.stageBtnWidth = btnRect.width / stageScale;
+            geom.stageBtnY = (btnRect.top + btnRect.height * 0.5 - stRect.top) / stageScale;
+          }
+
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          canvas.width = Math.round(geom.w * dpr);
+          canvas.height = Math.round(geom.h * dpr);
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+          fxCanvas.width = Math.round(960 * dpr);
+          fxCanvas.height = Math.round(720 * dpr);
+          fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+
+        function setOpticalTarget(stateKey, focusXOverride) {
+          const wakingFromIdle = optical.intensity < 0.08 && (stateKey === "focus" || stateKey === "error");
+          optical.mode = stateKey;
+          const p = PALETTES[stateKey] || PALETTES.idle;
+          optical.targetR = p.r;
+          optical.targetG = p.g;
+          optical.targetB = p.b;
+          optical.targetIntensity = p.intensity;
+          optical.targetSlotLit = p.slotLit;
+          optical.targetCardLit = p.cardLit;
+          optical.targetSpread = p.spread;
+          optical.targetAimY = stateKey === "success" || stateKey === "settled" ? geom.cardY : geom.slotY;
+          if (wakingFromIdle) {
+
+            optical.focusX = stateKey === "error" ? 0.26 : 0.16;
+          }
+          if (typeof focusXOverride === "number") {
+            optical.targetFocusX = focusXOverride;
+          }
+        }
+
+        function drawLighthouseBeam(ox, oy, targetX, targetY, R, G, B, I, spread, boost) {
+          const dx = targetX - ox;
+          const dy = targetY - oy;
+          const dist = Math.hypot(dx, dy);
+          const angle = Math.atan2(dy, dx);
+          const L = dist + boost;
+
+          ctx.save();
+          ctx.translate(ox, oy);
+          ctx.rotate(angle);
+
+          ctx.beginPath();
+          ctx.rect(-2, -L, L + 90, L * 2);
+          ctx.clip();
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(2, -7.5);
+          ctx.lineTo(L, -L * spread * 1.44);
+          ctx.lineTo(L, L * spread * 1.44);
+          ctx.lineTo(2, 7.5);
+          ctx.closePath();
+          const scatterGrad = ctx.createLinearGradient(0, 0, L, 0);
+          scatterGrad.addColorStop(0, `rgba(${R}, ${G}, ${B}, ${(0.25 * I).toFixed(4)})`);
+          scatterGrad.addColorStop(0.24, `rgba(${R}, ${G}, ${B}, ${(0.14 * I).toFixed(4)})`);
+          scatterGrad.addColorStop(0.68, `rgba(${R}, ${G}, ${B}, ${(0.058 * I).toFixed(4)})`);
+          scatterGrad.addColorStop(1, `rgba(${R}, ${G}, ${B}, 0)`);
+          ctx.filter = "blur(17px)";
+          ctx.fillStyle = scatterGrad;
+          ctx.fill();
+          ctx.restore();
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(0, -8.5);
+          ctx.lineTo(L * 0.96, -L * spread);
+          ctx.lineTo(L * 0.96, L * spread);
+          ctx.lineTo(0, 8.5);
+          ctx.closePath();
+          const coreGrad = ctx.createLinearGradient(0, 0, L * 0.96, 0);
+          coreGrad.addColorStop(0, `rgba(255, 253, 246, ${(0.58 * I).toFixed(4)})`);
+          coreGrad.addColorStop(0.11, `rgba(${R}, ${G}, ${B}, ${(0.35 * I).toFixed(4)})`);
+          coreGrad.addColorStop(0.46, `rgba(${R}, ${G}, ${B}, ${(0.165 * I).toFixed(4)})`);
+          coreGrad.addColorStop(0.84, `rgba(${R}, ${G}, ${B}, ${(0.05 * I).toFixed(4)})`);
+          coreGrad.addColorStop(1, `rgba(${R}, ${G}, ${B}, 0)`);
+          ctx.filter = "blur(6.5px)";
+          ctx.fillStyle = coreGrad;
+          ctx.fill();
+          ctx.restore();
+
+          const factors = [-0.62, -0.31, 0, 0.31, 0.62];
+          for (let r = 0; r < factors.length; r++) {
+            const slope = factors[r] * spread;
+            const centerBoost = r === 2 ? 1.25 : 0.85;
+            ctx.save();
+            ctx.beginPath();
+            ctx.moveTo(2, -1.8);
+            ctx.lineTo(L * 0.9, L * 0.9 * slope - 11);
+            ctx.lineTo(L * 0.9, L * 0.9 * slope + 11);
+            ctx.lineTo(2, 1.8);
+            ctx.closePath();
+            const rayGrad = ctx.createLinearGradient(0, 0, L * 0.9, 0);
+            rayGrad.addColorStop(0, `rgba(255, 253, 246, ${(0.13 * centerBoost * I).toFixed(4)})`);
+            rayGrad.addColorStop(0.38, `rgba(${R}, ${G}, ${B}, ${(0.062 * centerBoost * I).toFixed(4)})`);
+            rayGrad.addColorStop(1, `rgba(${R}, ${G}, ${B}, 0)`);
+            ctx.filter = "blur(4.5px)";
+            ctx.fillStyle = rayGrad;
+            ctx.fill();
+            ctx.restore();
+          }
+
+          const lensFlare = ctx.createRadialGradient(2, 0, 1, 5, 0, 18);
+          lensFlare.addColorStop(0, `rgba(255, 253, 248, ${(0.72 * I).toFixed(4)})`);
+          lensFlare.addColorStop(0.38, `rgba(${R}, ${G}, ${B}, ${(0.28 * I).toFixed(4)})`);
+          lensFlare.addColorStop(1, `rgba(${R}, ${G}, ${B}, 0)`);
+          ctx.fillStyle = lensFlare;
+          ctx.beginPath();
+          ctx.arc(5, 0, 18, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.restore();
+          return { ox, oy, angle, L, spread };
+        }
+
+        const wish = {
+          active: false,
+          progress: 0,
+          dissolve: 0,
+          flash: 0,
+          granted: false,
+          lastErrorMsg: "Code not recognized. Double-check and try again.",
+          errorCycleIdx: 0,
+          consumedClick: false,
+        };
+
+        const ERROR_MESSAGES = [
+          "Code not recognized. Double-check and try again.",
+          "Region mismatch. Card issued for another store.",
+          "Code already redeemed. Try another card.",
+        ];
+
+        function resetWishCharge(keepDissolve = false) {
+          wish.active = false;
+          wish.progress = 0;
+          slate.classList.remove("is-wishing", "is-wishing-peak");
+          redeemBtn.classList.remove("is-pressed");
+          if (!keepDissolve) {
+            wish.dissolve = 0;
+            slate.classList.remove("is-wish-dissolving");
+            document.documentElement.style.setProperty("--wish-p", "0");
+            document.documentElement.style.setProperty("--wish-veil", "0");
+            document.documentElement.style.setProperty("--wish-aura", "0");
+          }
+        }
+
+        function lerp(a, b, t) {
+          return a + (b - a) * t;
+        }
+
+        const fxSparks = [];
+        const fxConfetti = [];
+        let sparkEmitAccum = 0;
+
+        const FOIL_SWATCHES = [
+          { lit: "#fff2cc", mid: "#f0cb82", dark: "#9e7c3e" },
+          { lit: "#ffe8b4", mid: "#dfb465", dark: "#86652c" },
+          { lit: "#fcf8f0", mid: "#dcd4c6", dark: "#8b8377" },
+          { lit: "#d4fae3", mid: "#97e4b8", dark: "#4e8d6a" },
+        ];
+
+        function drawFourPointStar(c, x, y, r, rot, fill, alpha, sharpness = 0.13) {
+          if (alpha <= 0.01 || r <= 0.3) return;
+          c.save();
+          c.translate(x, y);
+          c.rotate(rot);
+          c.globalAlpha = alpha;
+          c.fillStyle = fill;
+          c.beginPath();
+          const inner = r * sharpness;
+          c.moveTo(0, -r);
+          c.quadraticCurveTo(inner * 0.35, -inner * 0.35, r, 0);
+          c.quadraticCurveTo(inner * 0.35, inner * 0.35, 0, r);
+          c.quadraticCurveTo(-inner * 0.35, inner * 0.35, -r, 0);
+          c.quadraticCurveTo(-inner * 0.35, -inner * 0.35, 0, -r);
+          c.closePath();
+          c.fill();
+          c.restore();
+        }
+
+        function emitWishWaveSparks(p, dt) {
+          sparkEmitAccum += dt * (56 + p * 88);
+          const count = Math.min(7, Math.floor(sparkEmitAccum));
+          sparkEmitAccum -= count;
+          if (count <= 0) return;
+
+          const waveX = geom.stageBtnLeft + geom.stageBtnWidth * p;
+          const btnTop = geom.stageBtnY - 21;
+
+          for (let i = 0; i < count; i++) {
+            const isRisingStar = Math.random() < 0.44;
+            if (isRisingStar) {
+
+              const sx = geom.stageBtnLeft + Math.random() * Math.max(18, geom.stageBtnWidth * p);
+              const sy = btnTop + Math.random() * 14;
+              fxSparks.push({
+                kind: Math.random() < 0.36 ? "star" : "orb",
+                x: sx,
+                y: sy,
+                vx: (geom.stageCardX - sx) * (0.28 + Math.random() * 0.35) + (Math.random() - 0.5) * 42,
+                vy: -(85 + Math.random() * 140 + p * 75),
+                drag: 0.982,
+                gravity: -28,
+                size: Math.random() < 0.36 ? 2.6 + Math.random() * 2.8 : 1.0 + Math.random() * 1.4,
+                rot: Math.random() * Math.PI,
+                vrot: (Math.random() - 0.5) * 3.8,
+                life: 0,
+                maxLife: 0.55 + Math.random() * 0.55,
+                color: Math.random() < 0.55 ? "#fff1c7" : "#f0ca7f",
+              });
+            } else {
+
+              const sy = btnTop + 2 + Math.random() * 38;
+              fxSparks.push({
+                kind: "streak",
+                x: waveX,
+                y: sy,
+                vx: -(24 + Math.random() * 88) - p * 35,
+                vy: (Math.random() - 0.62) * 110,
+                drag: 0.94,
+                gravity: 65,
+                size: 1.1 + Math.random() * 1.2,
+                rot: 0,
+                vrot: 0,
+                life: 0,
+                maxLife: 0.26 + Math.random() * 0.28,
+                color: Math.random() < 0.6 ? "#fff8e4" : "#f5cf84",
+              });
+            }
+          }
+        }
+
+        function triggerCelebration(viaWish) {
+
+          const foilCount = viaWish ? 46 : 16;
+          const starCount = viaWish ? 26 : 10;
+
+          for (let i = 0; i < foilCount; i++) {
+            const sideBias = (Math.random() - 0.5) * 2;
+            const angle = -Math.PI / 2 + sideBias * 1.32 + (Math.random() - 0.5) * 0.35;
+            const speed = (viaWish ? 170 : 120) + Math.random() * (viaWish ? 290 : 160);
+            const swatch = FOIL_SWATCHES[i % FOIL_SWATCHES.length];
+            fxConfetti.push({
+              kind: "foil",
+              x: geom.stageCardX + (Math.random() - 0.5) * 160,
+              y: geom.stageCardY + (Math.random() - 0.5) * 76,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - (viaWish ? 45 : 20),
+              drag: 0.964 + Math.random() * 0.014,
+              gravity: 235 + Math.random() * 95,
+              w: 3.0 + Math.random() * 3.8,
+              h: 5.5 + Math.random() * 4.8,
+              rot: Math.random() * Math.PI * 2,
+              vrot: (Math.random() - 0.5) * 8.5,
+              flip: Math.random() * Math.PI * 2,
+              vflip: 6.5 + Math.random() * 9.5,
+              swayPhase: Math.random() * Math.PI * 2,
+              swayAmp: 18 + Math.random() * 26,
+              swatch,
+              life: 0,
+              maxLife: (viaWish ? 1.85 : 1.35) + Math.random() * 0.95,
+            });
+          }
+
+          for (let i = 0; i < starCount; i++) {
+            const angle = (i / starCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.35;
+            const speed = (viaWish ? 95 : 70) + Math.random() * (viaWish ? 220 : 120);
+            const palette = ["#fff4d2", "#f2cb80", "#f6f0e4", "#9be8bc"];
+            fxConfetti.push({
+              kind: "star",
+              x: geom.stageCardX + (Math.random() - 0.5) * 135,
+              y: geom.stageCardY + (Math.random() - 0.5) * 75,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - 38,
+              drag: 0.952 + Math.random() * 0.015,
+              gravity: 82 + Math.random() * 55,
+              size: (viaWish ? 3.8 : 3.0) + Math.random() * 4.6,
+              rot: Math.random() * Math.PI,
+              vrot: (Math.random() - 0.5) * 3.2,
+              twinklePhase: Math.random() * Math.PI * 2,
+              color: palette[i % palette.length],
+              life: 0,
+              maxLife: (viaWish ? 1.55 : 1.15) + Math.random() * 0.75,
+            });
+          }
+        }
+
+        function renderCelebrationFrame(dt, now) {
+          if (uiState === "error" && wish.active && wish.progress > 0.02 && wish.progress < 0.995) {
+            emitWishWaveSparks(wish.progress, dt);
+          }
+
+          const hasWork = fxSparks.length > 0 || fxConfetti.length > 0;
+          fxCtx.clearRect(0, 0, 960, 720);
+          if (!hasWork) return;
+
+          for (let i = fxSparks.length - 1; i >= 0; i--) {
+            const sp = fxSparks[i];
+            sp.life += dt;
+            const t = sp.life / sp.maxLife;
+            if (t >= 1) {
+              fxSparks.splice(i, 1);
+              continue;
+            }
+            const dragPow = Math.pow(sp.drag, dt * 60);
+            sp.vx *= dragPow;
+            sp.vy = sp.vy * dragPow + sp.gravity * dt;
+            sp.x += sp.vx * dt;
+            sp.y += sp.vy * dt;
+            sp.rot += sp.vrot * dt;
+
+            const fadeIn = Math.min(1, t / 0.14);
+            const fadeOut = Math.pow(1 - t, 1.45);
+            const alpha = fadeIn * fadeOut * 0.92;
+
+            fxCtx.save();
+            fxCtx.globalCompositeOperation = "lighter";
+            if (sp.kind === "star") {
+              drawFourPointStar(fxCtx, sp.x, sp.y, sp.size * (0.7 + 0.45 * (1 - t)), sp.rot, sp.color, alpha);
+            } else if (sp.kind === "streak") {
+              fxCtx.strokeStyle = sp.color;
+              fxCtx.globalAlpha = alpha;
+              fxCtx.lineWidth = sp.size;
+              fxCtx.lineCap = "round";
+              fxCtx.beginPath();
+              fxCtx.moveTo(sp.x, sp.y);
+              fxCtx.lineTo(sp.x - sp.vx * 0.028, sp.y - sp.vy * 0.028);
+              fxCtx.stroke();
+            } else {
+              fxCtx.fillStyle = sp.color;
+              fxCtx.globalAlpha = alpha;
+              fxCtx.beginPath();
+              fxCtx.arc(sp.x, sp.y, sp.size, 0, Math.PI * 2);
+              fxCtx.fill();
+            }
+            fxCtx.restore();
+          }
+
+          const tSec = now * 0.001;
+          for (let i = fxConfetti.length - 1; i >= 0; i--) {
+            const pt = fxConfetti[i];
+            pt.life += dt;
+            const t = pt.life / pt.maxLife;
+            if (t >= 1) {
+              fxConfetti.splice(i, 1);
+              continue;
+            }
+            const dragPow = Math.pow(pt.drag, dt * 60);
+            pt.vx *= dragPow;
+            pt.vy = pt.vy * dragPow + pt.gravity * dt;
+            pt.x += pt.vx * dt;
+            pt.y += pt.vy * dt;
+            pt.rot += pt.vrot * dt;
+
+            const fadeOut = t > 0.62 ? Math.pow(1 - (t - 0.62) / 0.38, 1.5) : 1;
+
+            if (pt.kind === "foil") {
+              pt.flip += pt.vflip * dt;
+              const swayX = Math.sin(tSec * 4.2 + pt.swayPhase) * pt.swayAmp * dt;
+              pt.x += swayX;
+              const cosFlip = Math.cos(pt.flip);
+              const absFlip = Math.abs(cosFlip);
+              const fill = absFlip > 0.72 ? pt.swatch.lit : cosFlip > 0 ? pt.swatch.mid : pt.swatch.dark;
+
+              fxCtx.save();
+              fxCtx.translate(pt.x, pt.y);
+              fxCtx.rotate(pt.rot);
+              fxCtx.scale(1, Math.max(0.16, absFlip));
+              fxCtx.globalAlpha = fadeOut * 0.94;
+              fxCtx.fillStyle = fill;
+              fxCtx.beginPath();
+              fxCtx.roundRect(-pt.w * 0.5, -pt.h * 0.5, pt.w, pt.h, 1.1);
+              fxCtx.fill();
+              fxCtx.restore();
+            } else {
+              const twinkle = 0.55 + 0.45 * Math.sin(tSec * 9.5 + pt.twinklePhase);
+              fxCtx.save();
+              fxCtx.globalCompositeOperation = "lighter";
+              drawFourPointStar(
+                fxCtx,
+                pt.x,
+                pt.y,
+                pt.size * (0.75 + 0.35 * twinkle),
+                pt.rot,
+                pt.color,
+                fadeOut * twinkle * 0.96
+              );
+              fxCtx.restore();
+            }
+          }
+        }
+
+        const cardSpring = {
+          y: 0,
+          vy: 0,
+          scale: 1,
+          vscale: 0,
+          rx: 0,
+          vrx: 0,
+          ry: 0,
+          vry: 0,
+          opacity: 1,
+          bright: 1,
+          sat: 1,
+          emblemGlow: 0,
+        };
+
+        function stepSpring(val, vel, target, stiffness, damping, dt) {
+          const force = (target - val) * stiffness;
+          vel = (vel + force * dt) * Math.exp(-damping * dt);
+          val += vel * dt;
+          return [val, vel];
+        }
+
+        function triggerCardCelebrateSpring(viaWish) {
+
+          cardSpring.vy = viaWish ? -58 : -34;
+          cardSpring.vscale = viaWish ? 0.2 : 0.11;
+          cardSpring.vrx = viaWish ? 30 : 16;
+          cardSpring.vry = viaWish ? -24 : -13;
+          cardSpring.emblemGlow = viaWish ? 0.8 : 0.5;
+        }
+
+        function updateCardSpring(dt) {
+          const p = uiState === "error" ? wish.progress : 0;
+          let targetY = 0;
+          let targetScale = 1;
+          let targetRx = 0;
+          let targetRy = 0;
+          let targetOp = 1;
+          let targetBr = 1;
+          let targetSat = 1;
+          let targetEmbGlow = 0;
+
+          if (uiState === "redeemed") {
+            targetY = -2.5;
+            targetScale = 1.012;
+            targetOp = 1;
+            targetBr = 1.06 + wish.flash * 0.12;
+            targetSat = 1.02;
+          } else if (uiState === "focus" || uiState === "error") {
+            targetY = lerp(1.5, -2.5, p);
+            targetScale = lerp(0.992, 1.008, p);
+            targetRx = p * 2.8;
+            targetRy = -p * 2.4;
+            targetOp = lerp(0.46, 0.94, p);
+            targetBr = lerp(0.56, 1.0, p);
+            targetSat = lerp(0.8, 1.04, p);
+            targetEmbGlow = p * 0.6;
+          }
+
+          const steps = 2;
+          const subDt = dt / steps;
+          for (let s = 0; s < steps; s++) {
+            [cardSpring.y, cardSpring.vy] = stepSpring(cardSpring.y, cardSpring.vy, targetY, 42, 8.2, subDt);
+            [cardSpring.scale, cardSpring.vscale] = stepSpring(cardSpring.scale, cardSpring.vscale, targetScale, 44, 8.6, subDt);
+            [cardSpring.rx, cardSpring.vrx] = stepSpring(cardSpring.rx, cardSpring.vrx, targetRx, 32, 6.8, subDt);
+            [cardSpring.ry, cardSpring.vry] = stepSpring(cardSpring.ry, cardSpring.vry, targetRy, 32, 6.8, subDt);
+          }
+
+          const visRate = 1 - Math.exp(-7.2 * dt);
+          cardSpring.opacity += (targetOp - cardSpring.opacity) * visRate;
+          cardSpring.bright += (targetBr - cardSpring.bright) * visRate;
+          cardSpring.sat += (targetSat - cardSpring.sat) * visRate;
+          cardSpring.emblemGlow += (targetEmbGlow - cardSpring.emblemGlow) * (1 - Math.exp(-4.8 * dt));
+
+          heroCardStage.style.opacity = cardSpring.opacity.toFixed(4);
+          heroCardStage.style.filter = `brightness(${cardSpring.bright.toFixed(3)}) saturate(${cardSpring.sat.toFixed(3)})`;
+          heroCard3d.style.transform = `translate3d(0, ${cardSpring.y.toFixed(2)}px, 0) scale(${cardSpring.scale.toFixed(4)}) rotateX(${cardSpring.rx.toFixed(2)}deg) rotateY(${cardSpring.ry.toFixed(2)}deg)`;
+
+          const lift = Math.max(0, -cardSpring.y);
+          const shY = lift * 0.72;
+          const shScale = 1 + lift * 0.015;
+          const shOp = Math.max(0.58, 1 - lift * 0.032);
+          heroCardShadow.style.transform = `translate3d(0, ${shY.toFixed(2)}px, 0) scaleX(${shScale.toFixed(4)})`;
+          heroCardShadow.style.opacity = shOp.toFixed(3);
+
+          if (cardSpring.emblemGlow > 0.02) {
+            const g = cardSpring.emblemGlow;
+            const glowColor = uiState === "redeemed"
+              ? `rgba(182, 244, 210, ${(g * 0.65).toFixed(3)})`
+              : `rgba(255, 228, 158, ${(g * 0.72).toFixed(3)})`;
+            cardEmblem.style.filter = `drop-shadow(0 0 ${(g * 7).toFixed(1)}px ${glowColor}) drop-shadow(0 1px 1.6px rgba(0,0,0,0.72))`;
+          } else {
+            cardEmblem.style.filter = "drop-shadow(0 1px 1.6px rgba(0, 0, 0, 0.72))";
+          }
+        }
+
+        const balanceAnim = {
+          base: 24.5,
+          from: 24.5,
+          to: 24.5,
+          t: 1,
+          duration: 1.05,
+        };
+
+        function formatUSD(num) {
+          return `$${num.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        }
+
+        function startBalanceRoll(addAmount) {
+          balanceAnim.from = balanceAnim.base;
+          balanceAnim.to = balanceAnim.base + addAmount;
+          balanceAnim.base = balanceAnim.to;
+          balanceAnim.t = 0;
+          balanceAmount.textContent = formatUSD(balanceAnim.from);
+        }
+
+        function updateBalanceRoll(dt) {
+          if (balanceAnim.t >= 1) return;
+          balanceAnim.t = Math.min(1, balanceAnim.t + dt / balanceAnim.duration);
+
+          const eased = 1 - Math.pow(1 - balanceAnim.t, 3.4);
+          const cur = balanceAnim.from + (balanceAnim.to - balanceAnim.from) * eased;
+          balanceAmount.textContent = formatUSD(balanceAnim.t >= 1 ? balanceAnim.to : cur);
+        }
+
+        let lastTime = performance.now();
+
+        function renderOpticalFrame(now) {
+          const dt = Math.min(0.05, Math.max(0.004, (now - lastTime) / 1000));
+          lastTime = now;
+
+          if (uiState === "error") {
+            if (wish.active) {
+              const prevP = wish.progress;
+
+              const speed = 0.62 + wish.progress * 0.24;
+              wish.progress = Math.min(1, wish.progress + dt * speed);
+              if (wish.progress > 0.01) slate.classList.add("is-wishing");
+              if (wish.progress >= 0.7) slate.classList.add("is-wishing-peak");
+              else slate.classList.remove("is-wishing-peak");
+
+              const pct = Math.min(99, Math.max(1, Math.round(wish.progress * 100)));
+              fieldCounter.textContent = `WISH ${pct}%`;
+              if (wish.progress < 0.54) {
+                if (statusCapsule.dataset.tone !== "wish" || statusText.textContent !== "Making a wish…") {
+                  showStatus("wish", "Making a wish…");
+                }
+              } else if (statusText.textContent !== "Bending the rules…") {
+                showStatus("wish", "Bending the rules…");
+              }
+
+              if (prevP < 1 && wish.progress >= 1) {
+                completeWishGrant();
+              }
+            } else if (wish.progress > 0) {
+              slate.classList.remove("is-wishing-peak");
+              wish.progress = Math.max(0, wish.progress - dt * 2.55);
+              if (wish.progress <= 0.002) {
+                wish.progress = 0;
+                slate.classList.remove("is-wishing");
+                updateCounter();
+              } else {
+                const pct = Math.max(1, Math.round(wish.progress * 100));
+                fieldCounter.textContent = `WISH ${pct}%`;
+              }
+            }
+          } else if (wish.progress > 0) {
+            wish.progress = 0;
+            slate.classList.remove("is-wishing", "is-wishing-peak");
+          }
+
+          if (wish.flash > 0.002) {
+            wish.flash *= Math.exp(-5.2 * dt);
+          } else {
+            wish.flash = 0;
+          }
+
+          if (wish.dissolve > 0.002) {
+            wish.dissolve = Math.max(0, wish.dissolve - dt * 2.3);
+            if (wish.dissolve <= 0.002) {
+              wish.dissolve = 0;
+              slate.classList.remove("is-wish-dissolving");
+            }
+          }
+
+          let effTargetR = optical.targetR;
+          let effTargetG = optical.targetG;
+          let effTargetB = optical.targetB;
+          let effTargetI = optical.targetIntensity;
+          let effTargetSpread = optical.targetSpread;
+          let effTargetFocusX = optical.targetFocusX;
+
+          if (uiState === "error" && wish.progress > 0.002) {
+            const p = wish.progress;
+
+            if (p < 0.5) {
+              const t = p / 0.5;
+              effTargetR = lerp(232, 248, t);
+              effTargetG = lerp(82, 182, t);
+              effTargetB = lerp(74, 96, t);
+            } else {
+              const t = (p - 0.5) / 0.5;
+              effTargetR = lerp(248, 255, t);
+              effTargetG = lerp(182, 234, t);
+              effTargetB = lerp(96, 184, t);
+            }
+            effTargetI = 1.04 + p * 0.24;
+            effTargetSpread = 0.145 + p * 0.135;
+
+            effTargetFocusX = lerp(optical.targetFocusX, 0.24, p);
+          }
+
+          const colorRate = 1 - Math.exp(-9.4 * dt);
+          const intenRate = 1 - Math.exp(-7.4 * dt);
+          const sweepRate = 1 - Math.exp(-6.0 * dt);
+
+          optical.r += (effTargetR - optical.r) * colorRate;
+          optical.g += (effTargetG - optical.g) * colorRate;
+          optical.b += (effTargetB - optical.b) * colorRate;
+          optical.intensity += (effTargetI - optical.intensity) * intenRate;
+          optical.slotLit += (optical.targetSlotLit - optical.slotLit) * intenRate;
+          optical.cardLit += (optical.targetCardLit - optical.cardLit) * intenRate;
+          optical.spread += (effTargetSpread - optical.spread) * sweepRate;
+          optical.focusX += (effTargetFocusX - optical.focusX) * sweepRate;
+          optical.aimY += (optical.targetAimY - optical.aimY) * sweepRate;
+
+          const R = Math.round(Math.min(255, optical.r + wish.flash * 52));
+          const G = Math.round(Math.min(255, optical.g + wish.flash * 48));
+          const B = Math.round(Math.min(255, optical.b + wish.flash * 38));
+
+          const beaconPulse = optical.mode === "error" && wish.progress < 0.02
+            ? 1 + 0.065 * Math.sin(now * 0.0032)
+            : 1;
+          const liveIntensity = Math.max(0, optical.intensity * beaconPulse + wish.flash * 0.32);
+
+          const rootStyle = document.documentElement.style;
+          rootStyle.setProperty("--light-r", R);
+          rootStyle.setProperty("--light-g", G);
+          rootStyle.setProperty("--light-b", B);
+          rootStyle.setProperty("--light-intensity", Math.min(1, liveIntensity).toFixed(4));
+          rootStyle.setProperty("--slot-lit", Math.max(0, optical.slotLit).toFixed(4));
+          rootStyle.setProperty("--card-lit", Math.max(0, optical.cardLit).toFixed(4));
+          rootStyle.setProperty("--light-focus-x", `${(optical.focusX * 100).toFixed(2)}%`);
+
+          const effWishClip = wish.dissolve > 0 ? 1 : wish.progress;
+          const effWishVeil = wish.dissolve > 0
+            ? Math.pow(wish.dissolve, 2.25)
+            : wish.progress > 0.001
+              ? 1
+              : 0;
+          const effWishAura = Math.max(wish.progress, Math.pow(wish.dissolve, 1.45) * 0.92);
+          rootStyle.setProperty("--wish-p", effWishClip.toFixed(4));
+          rootStyle.setProperty("--wish-veil", effWishVeil.toFixed(4));
+          rootStyle.setProperty("--wish-aura", effWishAura.toFixed(4));
+
+          const targetX = geom.w * optical.focusX;
+          const targetY = optical.aimY;
+
+          const rad = Math.atan2(targetY - geom.beaconPivotY, targetX - geom.beaconX);
+          const rawDeg = (rad - Math.PI / 2) * (180 / Math.PI);
+
+          const gimbalDeg = Math.max(8, Math.min(54, rawDeg * 0.88));
+          beaconGimbal.style.transform = `rotate(${gimbalDeg.toFixed(2)}deg)`;
+
+          const gimbalRad = (gimbalDeg * Math.PI) / 180;
+          const pivotToLens = geom.beaconLensY - geom.beaconPivotY;
+          const ox = geom.beaconX - Math.sin(gimbalRad) * pivotToLens;
+          const oy = geom.beaconPivotY + Math.cos(gimbalRad) * pivotToLens;
+
+          ctx.clearRect(0, 0, geom.w, geom.h);
+
+          if (liveIntensity > 0.004) {
+            const I = Math.min(1.26, liveIntensity);
+            const boost = optical.cardLit > 0.5 ? 72 : 66;
+
+            const beam = drawLighthouseBeam(ox, oy, targetX, targetY, R, G, B, I, optical.spread, boost);
+
+            const poolY = targetY + 4;
+            const poolR = optical.cardLit > 0.5 ? 142 : 146 + wish.progress * 32;
+            const poolPeak = optical.cardLit > 0.5 ? 0.15 : 0.21 + wish.progress * 0.09;
+            const pool = ctx.createRadialGradient(targetX, poolY, 6, targetX, poolY, poolR);
+            pool.addColorStop(0, `rgba(${R}, ${G}, ${B}, ${(poolPeak * I).toFixed(4)})`);
+            pool.addColorStop(0.5, `rgba(${R}, ${G}, ${B}, ${(poolPeak * 0.34 * I).toFixed(4)})`);
+            pool.addColorStop(1, `rgba(${R}, ${G}, ${B}, 0)`);
+            ctx.fillStyle = pool;
+            ctx.beginPath();
+            ctx.arc(targetX, poolY, poolR, 0, Math.PI * 2);
+            ctx.fill();
+
+            const tSec = now * 0.001;
+            const moteSpeedBoost = 1 + wish.progress * 4.2 + wish.flash * 5.0;
+            for (let i = 0; i < motes.length; i++) {
+              const m = motes[i];
+              m.x += m.vx * dt * (1 + wish.progress * 1.4);
+              m.y += m.vy * dt * moteSpeedBoost;
+              if (m.y < 0.08) {
+                m.y = 0.74;
+                m.x = 0.1 + ((m.x * 1.7 + 0.19) % 0.8);
+              }
+              if (m.x < 0.05) m.x = 0.95;
+              if (m.x > 0.95) m.x = 0.05;
+
+              const px = m.x * geom.w;
+              const py = m.y * geom.h;
+
+              const rx = px - beam.ox;
+              const ry = py - beam.oy;
+              const along = rx * Math.cos(beam.angle) + ry * Math.sin(beam.angle);
+              const perp = Math.abs(-rx * Math.sin(beam.angle) + ry * Math.cos(beam.angle));
+              let density = 0;
+              if (along > 12 && along < beam.L * 0.94) {
+                const coneHalf = 11 + along * beam.spread * 1.15;
+                if (perp < coneHalf) {
+                  const radial = Math.pow(1 - perp / coneHalf, 1.45);
+                  const axial = Math.sin((along / (beam.L * 0.94)) * Math.PI);
+                  density = radial * axial;
+                }
+              }
+
+              if (density < 0.04) continue;
+              const twinkle = 0.62 + 0.38 * Math.sin(tSec * (1.5 + wish.progress * 3.0) + m.phase);
+              const a = Math.min(0.92, m.alpha * density * twinkle * I * (0.84 + wish.progress * 0.38));
+              if (a < 0.02) continue;
+
+              ctx.beginPath();
+              ctx.arc(px, py, m.r * (1 + wish.progress * 0.28), 0, Math.PI * 2);
+              ctx.fillStyle = `rgba(255, ${Math.min(255, G + 44)}, ${Math.min(255, B + 44)}, ${a.toFixed(3)})`;
+              ctx.fill();
+            }
+          }
+
+          updateCardSpring(dt);
+          updateBalanceRoll(dt);
+          renderCelebrationFrame(dt, now);
+          requestAnimationFrame(renderOpticalFrame);
+        }
+
+        let uiState = "idle";
+        let stateTimers = [];
+
+        function clearStateTimers() {
+          stateTimers.forEach((id) => clearTimeout(id));
+          stateTimers = [];
+        }
+
+        function setButtonVisual(mode) {
+
+          if (mode === "wish") {
+            redeemBtn.setAttribute("aria-label", "Hold to Wish $100");
+          } else if (mode === "granted" || mode === "redeemed") {
+            redeemBtn.setAttribute("aria-label", "Redeem Another");
+          } else {
+            redeemBtn.setAttribute("aria-label", "Redeem $100");
+          }
+        }
+
+        function updateCounter() {
+          const len = getRawCode().length;
+          fieldLabel.textContent = uiState === "redeemed" ? "Balance" : "Code";
+          if (uiState === "redeemed") fieldCounter.textContent = wish.granted ? "BINGO" : "VERIFIED";
+          else if (uiState === "error") fieldCounter.textContent = len < 16 ? `${len} / 16` : "INVALID";
+          else fieldCounter.textContent = `${len} / 16`;
+        }
+
+        function showStatus(tone, msg) {
+          statusCapsule.dataset.tone = tone;
+          statusIconError.style.display = tone === "error" ? "block" : "none";
+          statusIconWish.style.display = tone === "wish" ? "block" : "none";
+          statusIconSuccess.style.display = tone === "success" ? "block" : "none";
+          statusText.textContent = msg;
+          statusCapsule.classList.add("is-visible");
+        }
+
+        function hideStatus() {
+          statusCapsule.classList.remove("is-visible");
+        }
+
+        function triggerRecoil() {
+          codeSlotRig.classList.remove("is-recoiling");
+          void codeSlotRig.offsetWidth;
+          codeSlotRig.classList.add("is-recoiling");
+        }
+
+        function triggerWishNudge() {
+          slate.classList.remove("is-wish-nudge");
+          void slate.offsetWidth;
+          slate.classList.add("is-wish-nudge");
+        }
+
+        function enterIdle(resetCode = false) {
+          uiState = "idle";
+          wish.granted = false;
+          resetWishCharge();
+          if (resetCode) codeInput.value = "";
+          slate.classList.remove("is-slot-lit", "is-error", "is-redeemed", "is-wish-nudge", "is-bingo");
+          setButtonVisual("default");
+          hideStatus();
+          updateCounter();
+          syncHeroCardTail();
+          setOpticalTarget("idle", 0.5);
+        }
+
+        function enterFocus(focusXOverride) {
+          if (uiState === "redeemed") {
+            wish.granted = false;
+            slate.classList.remove("is-redeemed", "is-bingo");
+          }
+          resetWishCharge();
+          uiState = "focus";
+          slate.classList.add("is-slot-lit");
+          slate.classList.remove("is-error", "is-wish-nudge", "is-bingo");
+          setButtonVisual("default");
+          hideStatus();
+          updateCounter();
+          syncHeroCardTail();
+          setOpticalTarget("focus", typeof focusXOverride === "number" ? focusXOverride : computeFocusXNormalized());
+        }
+
+        function enterError(msg, withRecoil = true) {
+          uiState = "error";
+          wish.granted = false;
+          wish.lastErrorMsg = msg;
+          resetWishCharge();
+          slate.classList.add("is-slot-lit", "is-error");
+          slate.classList.remove("is-redeemed", "is-wish-nudge", "is-bingo");
+          setButtonVisual("wish");
+          updateCounter();
+          syncHeroCardTail();
+          showStatus("error", msg);
+
+          const errFocusX = getRawCode().length >= 16 ? 0.74 : 0.5;
+          setOpticalTarget("error", errFocusX);
+          if (withRecoil) triggerRecoil();
+        }
+
+        function enterRedeemed(viaWish = false) {
+          uiState = "redeemed";
+          wish.granted = viaWish;
+          resetWishCharge(viaWish);
+          resultTitle.textContent = viaWish ? "Wish Granted" : "Credit Added";
+          slate.classList.remove("is-slot-lit", "is-error", "is-wish-nudge", "is-bingo");
+          void slate.offsetWidth;
+          slate.classList.add("is-redeemed", "is-bingo");
+          if (viaWish) slate.classList.add("is-wish-dissolving");
+          setButtonVisual(viaWish ? "granted" : "redeemed");
+          updateCounter();
+          syncHeroCardTail();
+          startBalanceRoll(100);
+          showStatus(
+            "success",
+            viaWish ? "Rules bent — added to your balance anyway." : "Applied to your account balance."
+          );
+
+          setOpticalTarget("success", 0.32);
+          measureGeometry();
+          triggerCardCelebrateSpring(viaWish);
+          triggerCelebration(viaWish);
+          codeInput.blur();
+
+          const sweepCenterId = setTimeout(() => {
+            if (uiState === "redeemed") optical.targetFocusX = 0.46;
+          }, 380);
+          const settleId = setTimeout(() => {
+            if (uiState === "redeemed") setOpticalTarget("settled", 0.48);
+          }, 1850);
+          stateTimers.push(sweepCenterId, settleId);
+        }
+
+        function completeWishGrant() {
+          wish.flash = 1.0;
+          wish.dissolve = 1.0;
+          wish.active = false;
+          wish.progress = 0;
+          enterRedeemed(true);
+        }
+
+        function startWishHold() {
+          if (uiState !== "error") return;
+          clearStateTimers();
+          wish.active = true;
+          slate.classList.remove("is-wish-nudge");
+          redeemBtn.classList.add("is-pressed");
+        }
+
+        function releaseWishHold() {
+          if (!wish.active) return;
+          const hadShortTap = wish.progress < 0.24;
+          wish.active = false;
+          redeemBtn.classList.remove("is-pressed");
+          if (uiState === "error") {
+            if (hadShortTap) {
+              triggerWishNudge();
+              showStatus("wish", "Keep holding to grant your wish…");
+              const restoreId = setTimeout(() => {
+                if (uiState === "error" && !wish.active) showStatus("error", wish.lastErrorMsg);
+              }, 1350);
+              stateTimers.push(restoreId);
+            } else {
+              showStatus("error", wish.lastErrorMsg);
+            }
+          }
+        }
+
+        function evaluateAndSubmit() {
+          if (uiState === "redeemed") {
+            enterIdle(true);
+            codeInput.focus();
+            enterFocus(0.5);
+            return;
+          }
+          const raw = getRawCode();
+          if (raw.length === 0) {
+            enterError("Enter a 16-character code to redeem.", true);
+            return;
+          }
+          if (raw.length < 16) {
+            enterError("Incomplete code. 16 characters required.", true);
+            return;
+          }
+          const isValid = raw === VALID_CODE || raw.endsWith("1") || raw.startsWith("GIFT");
+          if (!isValid) {
+            const msg = ERROR_MESSAGES[wish.errorCycleIdx % ERROR_MESSAGES.length];
+            wish.errorCycleIdx++;
+            enterError(msg, true);
+            return;
+          }
+          enterRedeemed(false);
+        }
+
+        codeSlot.addEventListener("mousedown", (e) => {
+          if (uiState === "redeemed") return;
+          clearStateTimers();
+          if (e.target !== codeInput) {
+            e.preventDefault();
+            codeInput.focus();
+          }
+        });
+
+        codeInput.addEventListener("focus", () => {
+          if (uiState === "idle" || uiState === "redeemed") enterFocus();
+          else if (uiState === "error") optical.targetFocusX = computeFocusXNormalized();
+        });
+
+        codeInput.addEventListener("blur", (e) => {
+          const next = e.relatedTarget;
+          if (next === redeemBtn) return;
+          if (uiState === "focus") enterIdle(false);
+        });
+
+        codeInput.addEventListener("input", () => {
+          clearStateTimers();
+          const prevCursor = codeInput.selectionStart || 0;
+          const rawBeforeCursor = sanitizeRaw(codeInput.value.slice(0, prevCursor));
+          const raw = sanitizeRaw(codeInput.value);
+          const formatted = formatGrouped(raw);
+          codeInput.value = formatted;
+
+          let newPos = 0;
+          let seen = 0;
+          while (newPos < formatted.length && seen < rawBeforeCursor.length) {
+            if (formatted[newPos] !== " ") seen++;
+            newPos++;
+          }
+          if (rawBeforeCursor.length > 0 && rawBeforeCursor.length % 4 === 0 && newPos + 2 <= formatted.length) {
+            newPos += 2;
+          }
+          try { codeInput.setSelectionRange(newPos, newPos); } catch (_) {}
+          enterFocus(computeFocusXNormalized());
+        });
+
+        codeInput.addEventListener("keyup", () => {
+          if (uiState === "focus" || uiState === "error") optical.targetFocusX = computeFocusXNormalized();
+        });
+
+        codeInput.addEventListener("click", () => {
+          clearStateTimers();
+          if (uiState === "focus" || uiState === "error") optical.targetFocusX = computeFocusXNormalized();
+        });
+
+        codeInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            clearStateTimers();
+            evaluateAndSubmit();
+          } else if (e.key === "Escape") {
+            clearStateTimers();
+            codeInput.blur();
+            enterIdle(false);
+          }
+        });
+
+        redeemBtn.addEventListener("pointerdown", (e) => {
+          if (uiState !== "error") return;
+          e.preventDefault();
+          wish.consumedClick = true;
+          try { redeemBtn.setPointerCapture(e.pointerId); } catch (_) {}
+          startWishHold();
+        });
+
+        redeemBtn.addEventListener("pointerup", (e) => {
+          try { redeemBtn.releasePointerCapture(e.pointerId); } catch (_) {}
+          releaseWishHold();
+        });
+
+        redeemBtn.addEventListener("pointercancel", () => {
+          releaseWishHold();
+        });
+
+        redeemBtn.addEventListener("keydown", (e) => {
+          if (uiState === "error" && (e.key === " " || e.key === "Enter")) {
+            e.preventDefault();
+            if (!e.repeat) startWishHold();
+          }
+        });
+
+        redeemBtn.addEventListener("keyup", (e) => {
+          if (e.key === " " || e.key === "Enter") {
+            releaseWishHold();
+          }
+        });
+
+        redeemBtn.addEventListener("click", () => {
+          if (wish.consumedClick) {
+            wish.consumedClick = false;
+            return;
+          }
+          clearStateTimers();
+          if (uiState === "error") return;
+          evaluateAndSubmit();
+        });
+
+        measureGeometry();
+        optical.aimY = geom.slotY;
+        optical.targetAimY = geom.slotY;
+        window.addEventListener("resize", () => {
+          fitStage();
+          measureGeometry();
+        });
+        updateCounter();
+        syncHeroCardTail();
+        requestAnimationFrame(renderOpticalFrame);
+      })();
+    </script>
+  </body>
+</html>

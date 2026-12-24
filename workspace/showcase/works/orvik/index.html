@@ -1,0 +1,1388 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orvik 02 — Pour-Over Console</title>
+
+
+<link rel="stylesheet" href="/workspace/assets/fonts/gf/geist-mono.css"><link rel="stylesheet" href="/workspace/assets/fonts/gf/instrument-sans.css">
+<style>
+html,body{margin:0;height:100%}
+body{
+  background:#d8d6cf;
+  font-family:"Instrument Sans",ui-sans-serif,system-ui,-apple-system,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  -moz-osx-font-smoothing:grayscale;
+  text-rendering:optimizeLegibility;
+  font-feature-settings:"tnum" 1;
+  overflow:hidden;
+}
+*{box-sizing:border-box}
+p,h1,h2,h3,h4,ul,ol{margin:0;padding:0}
+ul,ol{list-style:none}
+button,input{font:inherit;color:inherit;border:0;background:none;padding:0}
+button{cursor:pointer}
+button:focus-visible{outline:none}
+
+.showcase{
+  position:fixed;inset:0;overflow:hidden;
+  background:
+    radial-gradient(64% 52% at 50% 14%, rgba(250,249,245,.80) 0%, transparent 72%),
+    radial-gradient(80% 70% at 50% 100%, rgba(186,183,175,.24) 0%, transparent 70%),
+    linear-gradient(180deg, #e2e0d9 0%, #d4d2ca 100%);
+}
+
+.showcase::before{
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:1;opacity:.042;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  background-size:180px 180px;
+}
+
+.stage{
+  position:absolute;top:0;left:0;width:1440px;height:1080px;
+  transform-origin:0 0;z-index:2;
+}
+
+.bg-wordmark{
+  position:absolute;left:0;right:0;top:684px;z-index:1;
+  pointer-events:none;user-select:none;text-align:center;white-space:nowrap;
+  font-family:"Instrument Sans",ui-sans-serif,system-ui,sans-serif;
+  font-size:208px;line-height:.88;font-weight:700;letter-spacing:-.028em;
+  background:linear-gradient(180deg, rgba(27,28,30,.074) 0%, rgba(27,28,30,.022) 100%);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+
+.ed-tl{
+  position:absolute;left:56px;top:48px;z-index:2;width:220px;
+  font-family:"Geist Mono",ui-monospace,monospace;
+}
+.ed-tl-title{
+  font-size:10.5px;font-weight:700;letter-spacing:.08em;color:#222426;
+}
+.ed-tl-sub{
+  margin-top:4px;font-size:9px;font-weight:600;letter-spacing:.06em;color:#6e7074;
+}
+
+.ed-display-title{
+  position:absolute;right:56px;top:56px;z-index:2;text-align:right;
+  font-family:"Instrument Sans",ui-sans-serif,system-ui,sans-serif;
+  font-size:56px;line-height:1;font-weight:600;letter-spacing:-.04em;color:#222426;
+}
+
+.ed-bl{
+  position:absolute;left:56px;bottom:48px;z-index:2;width:210px;
+  font-family:"Geist Mono",ui-monospace,monospace;font-size:9.5px;line-height:18px;
+  font-weight:600;color:#66686c;letter-spacing:.04em;
+}
+.ed-bl span{color:#222426;font-weight:700;margin-right:8px}
+
+.ed-br{
+  position:absolute;right:56px;bottom:48px;z-index:2;text-align:right;
+  font-family:"Geist Mono",ui-monospace,monospace;font-size:9px;line-height:16px;
+  font-weight:600;color:#6e7074;letter-spacing:.06em;
+}
+.ed-br b{display:block;font-size:9.5px;color:#222426;font-weight:700;margin-bottom:2px}
+
+.orvik-wrap{
+  --ink:#1b1c1e;
+  --ink-2:#45474b;
+  --ink-3:#6b6d72;
+  --ink-4:#8d8f93;
+  --lcd-ink:#1b1e18;
+  --lcd-muted:#4a5042;
+  --led-green:#22b846;
+  --signal:#c6392a;
+  --amber:#d99426;
+  --mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  display:contents;
+}
+.mono{font-family:var(--mono)}
+
+.device{
+  position:absolute;z-index:3;width:390px;height:844px;
+  border-radius:36px;
+  background:
+    linear-gradient(165deg, rgba(255,255,255,.34) 0%, transparent 28%),
+    linear-gradient(180deg, #f1f1ee 0%, #e5e5e1 52%, #dcdcd7 100%);
+  border:1px solid rgba(255,255,255,.78);
+  box-shadow:
+    0 0 0 1px rgba(27,28,30,.055),
+    inset 0 1px 0 rgba(255,255,255,.95),
+    inset 0 -1.5px 3px rgba(24,25,28,.06),
+    0 32px 54px -20px rgba(22,23,26,.24),
+    0 10px 18px -6px rgba(22,23,26,.11),
+    0 2px 4px rgba(22,23,26,.05);
+  padding:16px 20px 16px;
+  display:flex;flex-direction:column;overflow:hidden;
+  color:var(--ink);
+  transition:box-shadow .22s ease;
+}
+#dev1{left:298px;top:86px}
+#dev2{left:752px;top:150px}
+
+.device::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;opacity:.026;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.15' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23g)' opacity='1'/%3E%3C/svg%3E");
+  background-size:120px 120px;
+}
+.device > *{position:relative;z-index:1}
+
+.device.pulse{
+  box-shadow:
+    0 0 0 1px rgba(34,184,70,.24),
+    inset 0 1px 0 rgba(255,255,255,.96),
+    inset 0 -1.5px 3px rgba(24,25,28,.06),
+    0 34px 56px -18px rgba(22,23,26,.28),
+    0 10px 18px -6px rgba(22,23,26,.14);
+}
+
+.status-bar{
+  flex:none;height:18px;margin:0 2px 10px;
+  display:flex;align-items:center;justify-content:space-between;
+  font-family:var(--mono);font-size:10.5px;font-weight:600;color:var(--ink-2);
+  letter-spacing:.02em;
+}
+.sb-right{display:flex;align-items:center;gap:6px;color:var(--ink-2)}
+.sb-right svg{display:block}
+
+.dev-head{
+  flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding-bottom:11px;margin-bottom:13px;
+  border-bottom:1px solid rgba(27,28,30,.11);
+  box-shadow:0 1px 0 rgba(255,255,255,.72);
+}
+.dh-brand{display:flex;align-items:center;gap:9px}
+.orvik-logo{
+  width:28px;height:28px;border-radius:7px;flex:none;
+  display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(180deg, #2d2e31 0%, #1a1b1d 100%);
+  border:1px solid #0e0f10;
+  box-shadow:0 1.5px 0 rgba(255,255,255,.74), inset 0 1px 0 rgba(255,255,255,.16);
+}
+.orvik-logo svg{width:16px;height:16px;display:block}
+.dh-title{display:flex;flex-direction:column;gap:1px}
+.dh-title b{font-size:14px;line-height:16px;font-weight:700;letter-spacing:-.02em;color:var(--ink)}
+.dh-title span{font-family:var(--mono);font-size:9px;line-height:12px;color:var(--ink-3);letter-spacing:.07em;text-transform:uppercase}
+
+.head-right{display:flex;align-items:center;gap:6px}
+.lot-pill{
+  height:22px;padding:0 7px;border-radius:5px;
+  display:inline-flex;align-items:center;
+  background:linear-gradient(180deg, #eee8da 0%, #e3dcc9 100%);
+  border:1px solid rgba(90,78,52,.22);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.7), 0 1px 0 rgba(255,255,255,.65);
+  font-family:var(--mono);font-size:9px;font-weight:700;color:#4a402c;letter-spacing:.04em;
+}
+.model-chip{
+  height:22px;padding:0 8px;border-radius:5px;
+  display:inline-flex;align-items:center;gap:5px;
+  background:linear-gradient(180deg, #d7d8d3 0%, #e1e2dd 100%);
+  border:1px solid rgba(27,28,30,.13);
+  box-shadow:inset 0 1px 2px rgba(24,25,28,.16), 0 1px 0 rgba(255,255,255,.74);
+  font-family:var(--mono);font-size:9.5px;font-weight:600;color:var(--ink-2);
+  letter-spacing:.04em;
+}
+.led-pip{
+  width:6px;height:6px;border-radius:1.5px;flex:none;
+  background:var(--led-green);
+  box-shadow:0 0 6px rgba(34,184,70,.58);
+}
+
+.lcd-frame{
+  flex:none;position:relative;border-radius:9px;padding:13px 16px 12px;
+  background:linear-gradient(180deg, #b5b9a3 0%, #c2c6b1 100%);
+  border:1px solid rgba(27,28,30,.28);
+  box-shadow:
+    inset 0 2.5px 6px rgba(18,20,16,.28),
+    inset 0 0 0 1px rgba(27,30,24,.08),
+    0 1.5px 0 rgba(255,255,255,.86);
+  color:var(--lcd-ink);
+  overflow:hidden;
+}
+.lcd-frame::before{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:.042;
+  background-image:radial-gradient(rgba(27,30,24,.9) .55px, transparent .55px);
+  background-size:2.5px 2.5px;
+}
+.lcd-frame::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(124deg, rgba(255,255,255,.17) 0%, rgba(255,255,255,.03) 37%, transparent 39%);
+}
+.lcd-top{
+  position:relative;z-index:1;
+  display:flex;align-items:center;justify-content:space-between;
+  font-family:var(--mono);font-size:9px;font-weight:600;letter-spacing:.07em;
+  text-transform:uppercase;color:var(--lcd-muted);margin-bottom:8px;
+}
+.lcd-stage-tag{
+  padding:2px 6px;border-radius:3px;
+  background:rgba(27,30,24,.12);color:var(--lcd-ink);
+  font-size:8.5px;font-weight:700;letter-spacing:.08em;
+  transition:background .2s ease, color .2s ease;
+}
+.lcd-stage-tag.synced{background:#1b1e18;color:#d2d6c2}
+.lcd-main{
+  position:relative;z-index:1;
+  display:flex;align-items:baseline;justify-content:space-between;gap:8px;
+  margin-bottom:10px;
+}
+.lcd-weight{display:flex;align-items:baseline;gap:4px}
+.lcd-weight b{
+  font-family:var(--mono);font-size:41px;line-height:41px;font-weight:700;
+  letter-spacing:-.04em;color:var(--lcd-ink);
+  text-shadow:0 1.5px 0 rgba(27,30,24,.14);
+}
+.lcd-weight span{font-family:var(--mono);font-size:15px;font-weight:600;color:var(--lcd-muted)}
+.lcd-clock{text-align:right}
+.lcd-clock b{
+  display:block;font-family:var(--mono);font-size:22px;line-height:22px;font-weight:600;
+  letter-spacing:.02em;color:var(--lcd-ink);
+  text-shadow:0 1.2px 0 rgba(27,30,24,.13);
+}
+.lcd-clock span{
+  display:block;margin-top:3px;font-family:var(--mono);font-size:9px;font-weight:600;
+  color:var(--lcd-muted);letter-spacing:.05em;
+}
+.lcd-curve-wrap{
+  position:relative;z-index:1;padding-top:9px;
+  border-top:1px dashed rgba(27,30,24,.24);
+}
+.lcd-curve-wrap svg{
+  display:block;width:100%;height:102px;overflow:visible;
+  filter:drop-shadow(0 1.2px 0 rgba(27,30,24,.13));
+  cursor:crosshair;
+}
+
+.sec-meta{
+  display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;
+  font-family:var(--mono);font-size:9.5px;font-weight:600;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--ink-3);
+}
+.sec-meta b{color:var(--ink);font-weight:700;text-transform:none;letter-spacing:.02em}
+
+.led-section{flex:none;margin-top:16px}
+.led-well{
+  padding:3px;border-radius:5px;
+  background:#17191b;
+  border:1px solid #0b0c0d;
+  box-shadow:inset 0 1.5px 2.5px rgba(0,0,0,.68), 0 1px 0 rgba(255,255,255,.78);
+  display:grid;grid-template-columns:repeat(25,1fr);gap:2px;
+}
+.led-well i{
+  display:block;height:7px;border-radius:1.5px;
+  background:#2a2d30;
+  box-shadow:inset 0 1px 1px rgba(0,0,0,.5);
+}
+.led-well i.on{
+  background:linear-gradient(180deg, #3ee066 0%, #1da63e 100%);
+  box-shadow:0 0 5px rgba(34,184,70,.42), inset 0 .8px 0 rgba(255,255,255,.38);
+}
+.led-well i.cur{
+  background:linear-gradient(180deg, #74f595 0%, #24c24a 100%);
+  box-shadow:0 0 7px rgba(52,208,88,.76), inset 0 .8px 0 rgba(255,255,255,.55);
+}
+.stage-ticks{
+  position:relative;height:16px;margin-top:6px;
+  font-family:var(--mono);font-size:8.5px;font-weight:600;color:var(--ink-3);
+  white-space:nowrap;
+}
+.stage-ticks span{position:absolute;top:0;display:inline-flex}
+.stage-ticks span.t1{left:0;text-align:left}
+.stage-ticks span.t2{left:60%;transform:translateX(-50%);text-align:center;color:var(--ink)}
+.stage-ticks span.t3{right:0;text-align:right}
+
+.tel-grid{
+  flex:none;margin-top:15px;
+  display:grid;grid-template-columns:repeat(3,1fr);gap:8px;
+}
+.tel-well{
+  padding:10px 11px 9px;border-radius:7px;
+  background:linear-gradient(180deg, #d1d2ce 0%, #dadbd7 100%);
+  border:1px solid rgba(27,28,30,.13);
+  box-shadow:inset 0 1.5px 3px rgba(24,25,28,.17), 0 1px 0 rgba(255,255,255,.78);
+}
+.tel-well span{
+  display:block;font-family:var(--mono);font-size:8.5px;font-weight:600;
+  letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3);margin-bottom:4px;
+}
+.tel-well b{
+  display:block;font-family:var(--mono);font-size:15.5px;line-height:18px;
+  font-weight:700;color:var(--ink);letter-spacing:-.02em;margin-bottom:7px;
+}
+.tel-well small{font-size:10.5px;font-weight:500;color:var(--ink-2);margin-left:2px}
+.tel-bar{
+  position:relative;height:4px;border-radius:2px;
+  background:rgba(27,28,30,.12);
+  box-shadow:inset 0 1px 1px rgba(0,0,0,.18), 0 1px 0 rgba(255,255,255,.72);
+}
+.tel-band{
+  position:absolute;top:0;bottom:0;border-radius:2px;
+  background:rgba(27,28,30,.22);
+}
+.tel-pin{
+  position:absolute;top:-1.5px;bottom:-1.5px;width:2.5px;margin-left:-1.25px;border-radius:1px;
+  background:#1b1c1e;box-shadow:0 0 0 1px rgba(244,244,240,.65);
+  transition:left .18s ease;
+}
+
+.step-plate{
+  flex:none;margin-top:17px;
+  padding:14px 2px 12px;
+  border-top:1px solid rgba(27,28,30,.11);
+  border-bottom:1px solid rgba(27,28,30,.11);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.72), 0 1px 0 rgba(255,255,255,.72);
+}
+.sp-head{
+  display:flex;align-items:center;justify-content:space-between;margin-bottom:11px;
+}
+.sp-head b{font-size:12.5px;font-weight:700;color:var(--ink);letter-spacing:-.015em}
+.sp-head span{font-family:var(--mono);font-size:9.5px;font-weight:600;color:var(--ink-3)}
+.sp-steps{display:flex;flex-direction:column;gap:9px}
+.sp-row{
+  display:grid;grid-template-columns:18px 40px 1fr auto;align-items:center;gap:8px;
+  font-size:11.5px;line-height:15px;color:var(--ink-3);
+}
+.st-idx{
+  width:18px;height:18px;border-radius:4px;
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:8px;font-weight:700;letter-spacing:.02em;
+  border:1px solid rgba(27,28,30,.16);background:rgba(255,255,255,.26);color:var(--ink-3);
+}
+.sp-row.done .st-idx{
+  background:linear-gradient(180deg, #d3d4cf 0%, #dcdcd8 100%);
+  border-color:rgba(27,28,30,.14);color:var(--ink-2);
+  box-shadow:inset 0 1px 1px rgba(24,25,28,.16), 0 1px 0 rgba(255,255,255,.7);
+}
+.sp-row.live .st-idx{
+  background:linear-gradient(180deg, #2d2e31 0%, #191a1c 100%);
+  border-color:#0e0f10;color:#f5f5f2;
+  box-shadow:0 1px 2px rgba(10,11,13,.28), inset 0 1px 0 rgba(255,255,255,.16);
+}
+.sp-row.done{color:var(--ink-2)}
+.sp-row.live{color:var(--ink);font-weight:600}
+.sp-row .st-t{font-family:var(--mono);font-size:10px;font-weight:600}
+.sp-row .st-w{font-family:var(--mono);font-size:10px;font-weight:600;text-align:right}
+.sp-row.live .st-w{color:#15803d}
+
+.sp-foot{
+  margin-top:11px;padding-top:9px;
+  border-top:1px dashed rgba(27,28,30,.14);
+  display:flex;align-items:center;justify-content:space-between;
+  font-family:var(--mono);font-size:8.5px;font-weight:600;letter-spacing:.05em;
+  text-transform:uppercase;color:var(--ink-3);
+}
+.sp-foot b{color:var(--ink-2);font-weight:700}
+
+.key-row,.load-row{
+  flex:none;margin-top:auto;
+  display:grid;gap:9px;
+}
+.key-row{grid-template-columns:1fr 1.65fr 1fr}
+.load-row{grid-template-columns:1fr 1.85fr}
+
+.hw-key{
+  height:44px;padding:0 12px;border-radius:8px;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.28) 0%, rgba(255,255,255,0) 42%),
+    linear-gradient(180deg, #f6f6f3 0%, #e5e5e1 100%);
+  border:1px solid rgba(27,28,30,.09);
+  box-shadow:
+    0 1px 0 rgba(27,28,30,.07),
+    0 2px 5px rgba(24,25,28,.08),
+    inset 0 1px 0 #ffffff,
+    inset 0 -1px 0 rgba(27,28,30,.035);
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.05em;
+  text-transform:uppercase;color:var(--ink);
+  transition:transform .08s ease, box-shadow .08s ease;
+}
+button.hw-key:active{
+  transform:translateY(1px);
+  box-shadow:0 1px 2px rgba(24,25,28,.06), inset 0 1px 2px rgba(24,25,28,.10);
+}
+.hw-key.undo-state{border-color:rgba(198,57,42,.38);color:#9f2c20}
+.hw-key.dark{
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.07) 0%, transparent 45%),
+    linear-gradient(180deg, #2c2d30 0%, #191a1c 100%);
+  border-color:#151618;color:#f5f5f2;
+  box-shadow:
+    0 1px 2px rgba(10,11,13,.24),
+    0 4px 8px -2px rgba(10,11,13,.20),
+    inset 0 1px 0 rgba(255,255,255,.16);
+}
+button.hw-key.dark:active{
+  transform:translateY(1px);
+  box-shadow:0 1px 2px rgba(10,11,13,.20), inset 0 1.5px 3px rgba(0,0,0,.40);
+}
+.hw-key .cta-tag{
+  font-weight:500;color:rgba(245,245,242,.54);margin-left:2px;letter-spacing:.02em;
+  text-transform:none;
+}
+.hw-key svg{width:13px;height:13px;display:block;flex:none}
+
+.vent-grille{
+  flex:none;margin:13px 0 11px;height:14px;border-radius:7px;
+  background:linear-gradient(180deg, #ced0cb 0%, #dbdcd7 100%);
+  border:1px solid rgba(27,28,30,.12);
+  box-shadow:inset 0 1.5px 2.5px rgba(24,25,28,.19), 0 1px 0 rgba(255,255,255,.80);
+  display:flex;align-items:center;justify-content:center;padding:0 8px;
+}
+.vent-grille svg{display:block;width:100%;height:12px}
+
+.deck-nav{
+  flex:none;padding:4px;border-radius:10px;
+  background:linear-gradient(180deg, #c9cac6 0%, #d4d5d1 100%);
+  border:1px solid rgba(27,28,30,.13);
+  box-shadow:inset 0 1.5px 3px rgba(24,25,28,.20), 0 1px 0 rgba(255,255,255,.78);
+  display:grid;grid-template-columns:repeat(3,1fr);gap:4px;
+}
+.deck-btn{
+  height:34px;border-radius:7px;
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  font-family:var(--mono);font-size:10.5px;font-weight:600;letter-spacing:.05em;
+  text-transform:uppercase;color:var(--ink-2);
+}
+.deck-btn svg{width:13px;height:13px;display:block;flex:none}
+.deck-btn.on{
+  background:linear-gradient(180deg, #f6f6f3 0%, #e7e7e3 100%);
+  color:var(--ink);font-weight:700;
+  border:1px solid rgba(27,28,30,.08);
+  box-shadow:
+    0 1px 2px rgba(24,25,28,.09),
+    0 2px 5px rgba(24,25,28,.05),
+    inset 0 1px 0 #ffffff;
+}
+
+.dial-section{
+  flex:none;
+  padding-bottom:15px;
+  border-bottom:1px solid rgba(27,28,30,.11);
+  box-shadow:0 1px 0 rgba(255,255,255,.72);
+}
+.dial-body{
+  display:grid;grid-template-columns:162px 1fr;align-items:center;gap:14px;
+}
+.dial-stage{
+  position:relative;width:162px;height:162px;display:grid;place-items:center;
+  cursor:grab;user-select:none;touch-action:none;
+}
+.dial-stage:active{cursor:grabbing}
+.dial-rotor{
+  position:relative;width:104px;height:104px;border-radius:50%;
+  background:
+    conic-gradient(from 32deg,
+      rgba(255,255,255,.52) 0deg, rgba(212,213,209,.2) 55deg,
+      rgba(255,255,255,.58) 115deg, rgba(202,203,199,.22) 180deg,
+      rgba(255,255,255,.46) 245deg, rgba(214,215,211,.22) 305deg,
+      rgba(255,255,255,.52) 360deg),
+    linear-gradient(180deg, #f5f5f2 0%, #e4e4e0 72%, #d8d9d4 100%);
+  border:1px solid rgba(27,28,30,.20);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255,255,255,.94),
+    inset 0 -2px 3px rgba(24,25,28,.12),
+    0 8px 14px -4px rgba(24,25,28,.26),
+    0 2px 4px rgba(24,25,28,.18);
+  pointer-events:none;
+}
+.dial-stage svg{
+  position:absolute;inset:0;width:162px;height:162px;overflow:visible;pointer-events:none;
+}
+
+.dial-readout{display:flex;flex-direction:column;gap:9px;min-width:0}
+.mini-lcd{
+  position:relative;padding:8px 10px;border-radius:7px;overflow:hidden;
+  background:linear-gradient(180deg, #b5b9a3 0%, #c2c6b1 100%);
+  border:1px solid rgba(27,28,30,.26);
+  box-shadow:inset 0 2px 4px rgba(18,20,16,.24), 0 1px 0 rgba(255,255,255,.78);
+}
+.mini-lcd::before{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:.04;
+  background-image:radial-gradient(rgba(27,30,24,.9) .55px, transparent .55px);
+  background-size:2.5px 2.5px;
+}
+.mini-lcd .ml-lbl{
+  position:relative;z-index:1;display:block;font-family:var(--mono);font-size:8.5px;font-weight:700;
+  letter-spacing:.08em;text-transform:uppercase;color:var(--lcd-muted);margin-bottom:3px;
+}
+.mini-lcd .ml-val{
+  position:relative;z-index:1;display:flex;align-items:baseline;justify-content:space-between;gap:4px;
+}
+.mini-lcd b{
+  font-family:var(--mono);font-size:24px;line-height:24px;font-weight:700;color:var(--lcd-ink);
+  text-shadow:0 1.2px 0 rgba(27,30,24,.13);
+}
+.mini-lcd small{font-family:var(--mono);font-size:10px;font-weight:600;color:var(--lcd-muted)}
+.grind-desc{font-size:12px;line-height:15px;font-weight:700;color:var(--ink)}
+.grind-desc span{
+  display:block;margin-top:2px;font-family:var(--mono);font-size:9.5px;font-weight:500;color:var(--ink-3);
+}
+.step-btns{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.step-key{
+  height:30px;border-radius:6px;
+  background:linear-gradient(180deg, #f6f6f3 0%, #e5e5e1 100%);
+  border:1px solid rgba(27,28,30,.09);
+  box-shadow:
+    0 1px 0 rgba(27,28,30,.06),
+    0 2px 4px rgba(24,25,28,.07),
+    inset 0 1px 0 #ffffff,
+    inset 0 -1px 0 rgba(27,28,30,.03);
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--mono);font-size:13px;font-weight:700;color:var(--ink);
+  transition:transform .08s ease;
+}
+.step-key:active{transform:translateY(1px)}
+
+.faders-section{flex:none;margin-top:15px}
+.fader-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:11px}
+.fader-col{display:flex;flex-direction:column;align-items:center;gap:6px}
+.fader-track{
+  position:relative;width:100%;height:198px;border-radius:12px;
+  background:linear-gradient(180deg, #8e908a 0%, #a2a49e 100%);
+  border:1px solid rgba(27,28,30,.24);
+  box-shadow:inset 0 2.5px 5px rgba(18,19,21,.36), 0 1px 0 rgba(255,255,255,.82);
+  overflow:hidden;cursor:ns-resize;user-select:none;touch-action:none;
+}
+.fader-track::before{
+  content:"";position:absolute;left:50%;top:32px;bottom:10px;width:3px;
+  transform:translateX(-50%);border-radius:2px;z-index:1;pointer-events:none;
+  background:rgba(16,17,19,.36);
+  box-shadow:1px 0 0 rgba(255,255,255,.18);
+}
+.fader-track::after{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:.16;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(255,255,255,.32) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(0,0,0,.18) 0 1px, transparent 1px 3px);
+}
+.fader-ruler{
+  position:absolute;top:36px;bottom:14px;width:7px;z-index:1;pointer-events:none;
+  display:flex;flex-direction:column;justify-content:space-between;
+}
+.fader-ruler.l{left:7px;align-items:flex-start}
+.fader-ruler.r{right:7px;align-items:flex-end}
+.fader-ruler i{display:block;height:1px;width:3.5px;background:rgba(255,255,255,.26)}
+.fader-ruler i.maj{width:6.5px;background:rgba(255,255,255,.46)}
+
+.fader-val{
+  position:absolute;top:9px;left:0;right:0;z-index:3;text-align:center;
+  font-family:var(--mono);font-size:12px;font-weight:700;color:#ffffff;
+  text-shadow:0 1px 2px rgba(0,0,0,.36);pointer-events:none;
+}
+.fader-fill{
+  position:absolute;left:0;right:0;bottom:0;z-index:2;
+  border-radius:10px 10px 11px 11px;
+  background:linear-gradient(180deg, #efebe0 0%, #f9f7f2 11%, #ebe6da 20%, #e4ddd0 68%, #dbd3c3 100%);
+  box-shadow:
+    inset 0 1.5px 0 #ffffff,
+    inset 0 -2px 3px rgba(68,62,48,.10),
+    0 -2px 5px rgba(18,19,21,.24);
+  transition:height .10s ease;
+}
+.fader-crown{
+  position:relative;height:23px;
+  border-bottom:1px solid rgba(27,28,30,.10);
+  box-shadow:0 1px 0 rgba(255,255,255,.78);
+  display:flex;align-items:center;justify-content:center;
+}
+.fader-crown .grip{
+  width:26px;height:3px;border-radius:99px;
+  background:rgba(27,28,30,.20);
+  box-shadow:inset 0 1px 1px rgba(0,0,0,.22), 0 1px 0 rgba(255,255,255,.82);
+}
+.fader-crown .enamel{
+  position:absolute;right:9px;top:50%;transform:translateY(-50%);
+  width:6px;height:2.5px;border-radius:1px;
+}
+.fader-fill.dose .enamel{background:#7d6b52}
+.fader-fill.temp .enamel{background:#c6392a}
+.fader-fill.ratio .enamel{background:#228a3e}
+
+.fader-ico{
+  position:absolute;bottom:10px;left:50%;transform:translateX(-50%);z-index:3;
+  width:25px;height:25px;border-radius:6px;
+  background:linear-gradient(180deg, rgba(27,28,30,.055) 0%, rgba(255,255,255,.24) 100%);
+  border:1px solid rgba(27,28,30,.10);
+  box-shadow:inset 0 1px 2px rgba(27,28,30,.11), 0 1px 0 rgba(255,255,255,.85);
+  display:flex;align-items:center;justify-content:center;
+  color:rgba(27,28,30,.72);pointer-events:none;
+}
+.fader-ico svg{width:14px;height:14px;display:block}
+.fader-lbl{
+  font-family:var(--mono);font-size:9.5px;font-weight:700;letter-spacing:.07em;
+  text-transform:uppercase;color:var(--ink-2);
+}
+
+.lot-tag{
+  position:relative;flex:none;margin-top:15px;padding:11px 13px 11px 15px;border-radius:8px;overflow:hidden;
+  background:linear-gradient(180deg, #efe9db 0%, #e5decc 100%);
+  border:1px solid rgba(92,80,54,.24);
+  box-shadow:
+    inset 3px 0 0 #706041,
+    inset 0 1px 0 rgba(255,255,255,.78),
+    0 1.5px 3px rgba(24,25,28,.07);
+}
+.lot-tag::before{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:.055;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='k'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.95' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23k)' opacity='1'/%3E%3C/svg%3E");
+  background-size:120px 120px;
+}
+.lot-tag > *{position:relative;z-index:1}
+.lt-top{
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding-bottom:7px;margin-bottom:8px;border-bottom:1px dashed rgba(68,58,38,.20);
+}
+.lt-top b{font-size:12.5px;font-weight:700;color:var(--ink);letter-spacing:-.015em}
+.lt-stamp{
+  font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:.05em;
+  color:#4a402c;padding:2px 6px;border-radius:3px;
+  border:1px solid rgba(74,64,44,.28);background:rgba(255,255,255,.38);
+}
+.lt-grid{display:grid;grid-template-columns:1.1fr .9fr 1.15fr;gap:8px}
+.lt-cell span{
+  display:block;font-family:var(--mono);font-size:8px;font-weight:600;
+  letter-spacing:.07em;text-transform:uppercase;color:#6c624d;margin-bottom:2px;
+}
+.lt-cell b{font-family:var(--mono);font-size:11.5px;font-weight:700;color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="showcase">
+<div class="stage" id="stage">
+
+  <div class="bg-wordmark" aria-hidden="true">EXTRACTION</div>
+
+  <div class="ed-tl">
+    <div class="ed-tl-title">ORVIK INSTRUMENT</div>
+    <div class="ed-tl-sub">GRAVIMETRIC BREW · SERIES 02</div>
+  </div>
+
+  <h1 class="ed-display-title">(Pour-Over)</h1>
+
+  <div class="ed-bl">
+    <div><span>01</span>Gravimetric Flow</div>
+    <div><span>02</span>38mm Burr Detent</div>
+    <div><span>03</span>Archival Lot #042</div>
+  </div>
+
+  <div class="ed-br">
+    <b>GUJI URAGA · 2,150 MASL</b>
+    <span>CALIBRATED ±0.1G · 93°C</span>
+  </div>
+
+<div class="orvik-wrap">
+
+  <section class="device" id="dev1" aria-label="Orvik Live Brew Console">
+    <div class="status-bar">
+      <span>08:42</span>
+      <span class="sb-right">
+        <span>BLE · SCALE 02</span>
+        <svg width="16" height="10" viewBox="0 0 16 10" fill="none"><rect x=".6" y=".8" width="12.6" height="8.4" rx="2" stroke="currentColor" stroke-width="1.2"/><rect x="2.2" y="2.4" width="8.6" height="5.2" rx="1" fill="currentColor"/><rect x="14.2" y="3" width="1.4" height="4" rx=".6" fill="currentColor"/></svg>
+      </span>
+    </div>
+
+    <header class="dev-head">
+      <div class="dh-brand">
+        <span class="orvik-logo" aria-hidden="true">
+          <svg viewBox="0 0 16 16" fill="none">
+            <path d="M3 4h10L9.1 10.6v2.2H6.9v-2.2L3 4Z" stroke="#f5f5f2" stroke-width="1.4" stroke-linejoin="round"/>
+            <path d="M5.6 4.4l1.8 5.6M10.4 4.4L8.6 10" stroke="rgba(245,245,242,0.34)" stroke-width="1" stroke-linecap="round"/>
+            <path d="M5.3 6.8h5.4" stroke="#3ee066" stroke-width="1.45" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <div class="dh-title">
+          <b>Orvik 02</b>
+          <span>LIVE BREW CONSOLE</span>
+        </div>
+      </div>
+      <div class="head-right">
+        <span class="lot-pill">LOT #042</span>
+        <div class="model-chip">
+          <span class="led-pip" id="brewLed"></span>
+          <span id="brewModeTxt">POURING</span>
+        </div>
+      </div>
+    </header>
+
+    <section class="lcd-frame" aria-label="Live brew readout">
+      <div class="lcd-top">
+        <span>GUJI URAGA · +5D · CONE 02</span>
+        <span class="lcd-stage-tag" id="lcdStage">STAGE 2/3 · POUR 1</span>
+      </div>
+      <div class="lcd-main">
+        <div class="lcd-weight">
+          <b id="lcdWeight">168.4</b>
+          <span>g</span>
+        </div>
+        <div class="lcd-clock">
+          <b id="lcdTime">01:42</b>
+          <span id="lcdTarget">TARGET 250g</span>
+        </div>
+      </div>
+      <div class="lcd-curve-wrap">
+        <svg id="flowSvg" viewBox="0 0 320 102" preserveAspectRatio="xMidYMid meet" aria-label="Live pour flow rate"></svg>
+      </div>
+    </section>
+
+    <section class="led-section" aria-label="Pour progress">
+      <div class="sec-meta">
+        <span>YIELD PROGRESS</span>
+        <b id="yieldPct">67% · 81.6g left</b>
+      </div>
+      <div class="led-well" id="ledWell" aria-hidden="true"></div>
+      <div class="stage-ticks">
+        <span class="t1">BLOOM · 45g</span>
+        <span class="t2" id="tickS2">POUR · 180g</span>
+        <span class="t3" id="tickS3">FINISH · 250g</span>
+      </div>
+    </section>
+
+    <section class="tel-grid" aria-label="Live telemetry">
+      <div class="tel-well">
+        <span>FLOW RATE</span>
+        <b id="telFlow">4.2<small>g/s</small></b>
+        <div class="tel-bar" aria-hidden="true">
+          <div class="tel-band" style="left:50%;width:21.4%"></div>
+          <div class="tel-pin" id="pinFlow" style="left:60%"></div>
+        </div>
+      </div>
+      <div class="tel-well">
+        <span>WATER TEMP</span>
+        <b id="telTemp">93<small>°C</small></b>
+        <div class="tel-bar" aria-hidden="true">
+          <div class="tel-band" style="left:33.3%;width:50%"></div>
+          <div class="tel-pin" id="pinTemp" style="left:58.3%"></div>
+        </div>
+      </div>
+      <div class="tel-well">
+        <span>RATIO</span>
+        <b id="telRatio">1:16</b>
+        <div class="tel-bar" aria-hidden="true">
+          <div class="tel-band" style="left:25%;width:50%"></div>
+          <div class="tel-pin" id="pinRatio" style="left:50%"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="step-plate" aria-label="Brew stage sequence">
+      <div class="sp-head">
+        <b id="spTitle">Three-Pour Clarity Method</b>
+        <span id="spBeanMeta">15.6g · 24 CLICKS</span>
+      </div>
+      <div class="sp-steps" id="spSteps"></div>
+      <div class="sp-foot">
+        <span>EST. DRAWDOWN <b id="spDrawdown">02:35</b></span>
+        <span>TARGET <b>19–21% EXT</b></span>
+      </div>
+    </section>
+
+    <div class="key-row">
+      <button class="hw-key" id="tareBtn" type="button">TARE</button>
+      <div class="hw-key dark" aria-hidden="true">
+        <svg viewBox="0 0 14 14" fill="none"><rect x="3" y="2.4" width="2.8" height="9.2" rx=".8" fill="currentColor"/><rect x="8.2" y="2.4" width="2.8" height="9.2" rx=".8" fill="currentColor"/></svg>
+        <span>PAUSE</span>
+      </div>
+      <button class="hw-key" id="nextBtn" type="button">NEXT</button>
+    </div>
+
+    <div class="vent-grille" aria-hidden="true">
+      <svg id="ventSvg1" viewBox="0 0 332 12" preserveAspectRatio="xMidYMid meet"></svg>
+    </div>
+
+    <div class="deck-nav" aria-hidden="true">
+      <span class="deck-btn on">
+        <svg viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7.5" r="4.6" stroke="currentColor" stroke-width="1.4"/><path d="M7 7.5V4.8M5.4 1.8h3.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        <span>BREW</span>
+      </span>
+      <span class="deck-btn">
+        <svg viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="4.8" stroke="currentColor" stroke-width="1.35"/><path d="M7 7l2.4-2.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        <span>RECIPE</span>
+      </span>
+      <span class="deck-btn">
+        <svg viewBox="0 0 14 14" fill="none"><path d="M3 3.4h8M3 7h8M3 10.6h5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        <span>LOG</span>
+      </span>
+    </div>
+  </section>
+
+  <section class="device" id="dev2" aria-label="Orvik Recipe and Grind Calibration">
+    <div class="status-bar">
+      <span>08:42</span>
+      <span class="sb-right">
+        <span>CALIBRATION</span>
+        <svg width="16" height="10" viewBox="0 0 16 10" fill="none"><rect x=".6" y=".8" width="12.6" height="8.4" rx="2" stroke="currentColor" stroke-width="1.2"/><rect x="2.2" y="2.4" width="8.6" height="5.2" rx="1" fill="currentColor"/><rect x="14.2" y="3" width="1.4" height="4" rx=".6" fill="currentColor"/></svg>
+      </span>
+    </div>
+
+    <header class="dev-head">
+      <div class="dh-brand">
+        <span class="orvik-logo" aria-hidden="true">
+          <svg viewBox="0 0 16 16" fill="none">
+            <path d="M3 4h10L9.1 10.6v2.2H6.9v-2.2L3 4Z" stroke="#f5f5f2" stroke-width="1.4" stroke-linejoin="round"/>
+            <path d="M5.6 4.4l1.8 5.6M10.4 4.4L8.6 10" stroke="rgba(245,245,242,0.34)" stroke-width="1" stroke-linecap="round"/>
+            <path d="M5.3 6.8h5.4" stroke="#3ee066" stroke-width="1.45" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <div class="dh-title">
+          <b>Recipe Dial</b>
+          <span>GRIND &amp; EXTRACTION</span>
+        </div>
+      </div>
+      <div class="head-right">
+        <span class="lot-pill">LOT #042</span>
+        <div class="model-chip"><span>CONE · 02</span></div>
+      </div>
+    </header>
+
+    <section class="dial-section" aria-label="Grind click dial">
+      <div class="sec-meta" style="margin-bottom:8px">
+        <span>BURR GRIND SETTING</span>
+        <b>C6 BURR · 38MM</b>
+      </div>
+      <div class="dial-body">
+        <div class="dial-stage" id="dialStage">
+          <div class="dial-rotor"></div>
+          <svg id="dialSvg" viewBox="0 0 162 162" aria-label="Rotary grind dial"></svg>
+        </div>
+
+        <div class="dial-readout">
+          <div class="mini-lcd">
+            <span class="ml-lbl">BURR DETENT</span>
+            <div class="ml-val">
+              <b id="dialClicks">24</b>
+              <small id="dialMicrons">680 µm</small>
+            </div>
+          </div>
+          <div class="grind-desc">
+            <div id="dialLabel">Medium-Fine</div>
+            <span id="dialHint">Est. drawdown 02:35</span>
+          </div>
+          <div class="step-btns">
+            <button class="step-key" id="dialMinus" aria-label="Finer grind">−</button>
+            <button class="step-key" id="dialPlus" aria-label="Coarser grind">+</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="faders-section" aria-label="Brew parameters">
+      <div class="sec-meta">
+        <span>BREW PARAMETERS</span>
+        <b id="faderSummary">15.6g → 250g</b>
+      </div>
+      <div class="fader-grid">
+        <div class="fader-col">
+          <div class="fader-track" data-fader="dose" data-min="12" data-max="22" data-step="0.2" data-val="15.6">
+            <div class="fader-ruler l" aria-hidden="true"><i class="maj"></i><i></i><i class="maj"></i><i></i><i class="maj"></i></div>
+            <div class="fader-ruler r" aria-hidden="true"><i class="maj"></i><i></i><i class="maj"></i><i></i><i class="maj"></i></div>
+            <span class="fader-val" id="valDose">15.6g</span>
+            <div class="fader-fill dose" id="fillDose" style="height:48%">
+              <div class="fader-crown" aria-hidden="true"><i class="grip"></i><i class="enamel"></i></div>
+              <span class="fader-ico" aria-hidden="true">
+                <svg viewBox="0 0 16 16" fill="none"><ellipse cx="8" cy="8" rx="4.4" ry="5.8" transform="rotate(-24 8 8)" stroke="currentColor" stroke-width="1.4"/><path d="M6.4 3.5c1.3 2.4 1.7 5 .9 9" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+              </span>
+            </div>
+          </div>
+          <span class="fader-lbl">DOSE</span>
+        </div>
+
+        <div class="fader-col">
+          <div class="fader-track" data-fader="temp" data-min="86" data-max="98" data-step="1" data-val="93">
+            <div class="fader-ruler l" aria-hidden="true"><i class="maj"></i><i></i><i class="maj"></i><i></i><i class="maj"></i></div>
+            <div class="fader-ruler r" aria-hidden="true"><i class="maj"></i><i></i><i class="maj"></i><i></i><i class="maj"></i></div>
+            <span class="fader-val" id="valTemp">93°C</span>
+            <div class="fader-fill temp" id="fillTemp" style="height:64%">
+              <div class="fader-crown" aria-hidden="true"><i class="grip"></i><i class="enamel"></i></div>
+              <span class="fader-ico" aria-hidden="true">
+                <svg viewBox="0 0 16 16" fill="none"><path d="M9.6 8.9V3.6a1.6 1.6 0 1 0-3.2 0v5.3a2.9 2.9 0 1 0 3.2 0Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+              </span>
+            </div>
+          </div>
+          <span class="fader-lbl">TEMP</span>
+        </div>
+
+        <div class="fader-col">
+          <div class="fader-track" data-fader="ratio" data-min="14" data-max="18" data-step="0.5" data-val="16">
+            <div class="fader-ruler l" aria-hidden="true"><i class="maj"></i><i></i><i class="maj"></i><i></i><i class="maj"></i></div>
+            <div class="fader-ruler r" aria-hidden="true"><i class="maj"></i><i></i><i class="maj"></i><i></i><i class="maj"></i></div>
+            <span class="fader-val" id="valRatio">1:16</span>
+            <div class="fader-fill ratio" id="fillRatio" style="height:56%">
+              <div class="fader-crown" aria-hidden="true"><i class="grip"></i><i class="enamel"></i></div>
+              <span class="fader-ico" aria-hidden="true">
+                <svg viewBox="0 0 16 16" fill="none"><path d="M8 2.5C6.1 5.4 4.3 7.6 4.3 9.7a3.7 3.7 0 1 0 7.4 0C11.7 7.6 9.9 5.4 8 2.5Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg>
+              </span>
+            </div>
+          </div>
+          <span class="fader-lbl">RATIO</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="lot-tag" aria-label="Coffee lot specification">
+      <div class="lt-top">
+        <b>Guji Uraga · Washed</b>
+        <span class="lt-stamp">LOT #042 · ROAST +5D</span>
+      </div>
+      <div class="lt-grid">
+        <div class="lt-cell">
+          <span>ROASTER</span>
+          <b>Northwick</b>
+        </div>
+        <div class="lt-cell">
+          <span>ELEVATION</span>
+          <b>2,150m</b>
+        </div>
+        <div class="lt-cell">
+          <span>TASTING</span>
+          <b>Bergamot</b>
+        </div>
+      </div>
+    </section>
+
+    <div class="load-row">
+      <button class="hw-key" id="resetRecipeBtn" type="button">RESET</button>
+      <button class="hw-key dark" id="loadBtn" type="button">
+        <svg viewBox="0 0 14 14" fill="none"><path d="M2.6 7h8.4M7.8 3.6L11.2 7l-3.4 3.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span id="loadLbl">LOAD TO BREWER</span>
+        <span class="cta-tag" id="loadYieldTag">250g</span>
+      </button>
+    </div>
+
+    <div class="vent-grille" aria-hidden="true">
+      <svg id="ventSvg2" viewBox="0 0 332 12" preserveAspectRatio="xMidYMid meet"></svg>
+    </div>
+
+    <div class="deck-nav" aria-hidden="true">
+      <span class="deck-btn">
+        <svg viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7.5" r="4.6" stroke="currentColor" stroke-width="1.4"/><path d="M7 7.5V4.8M5.4 1.8h3.2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        <span>BREW</span>
+      </span>
+      <span class="deck-btn on">
+        <svg viewBox="0 0 14 14" fill="none"><circle cx="7" cy="7" r="4.8" stroke="currentColor" stroke-width="1.35"/><path d="M7 7l2.4-2.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        <span>RECIPE</span>
+      </span>
+      <span class="deck-btn">
+        <svg viewBox="0 0 14 14" fill="none"><path d="M3 3.4h8M3 7h8M3 10.6h5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+        <span>LOG</span>
+      </span>
+    </div>
+  </section>
+
+</div>
+</div>
+</div>
+
+<script>
+(() => {
+
+  const stage = document.getElementById('stage');
+  function fit() {
+    const s = Math.min(window.innerWidth / 1440, window.innerHeight / 1080, 1);
+    const dx = (window.innerWidth - 1440 * s) / 2;
+    const dy = (window.innerHeight - 1080 * s) / 2;
+    stage.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${s.toFixed(4)})`;
+  }
+  window.addEventListener('resize', fit);
+  fit();
+
+  ['ventSvg1', 'ventSvg2'].forEach(id => {
+    const svg = document.getElementById(id);
+    let out = '';
+    for (let col = 0; col < 36; col++) {
+      for (let row = 0; row < 2; row++) {
+        const cx = 8.5 + col * 9.0;
+        const cy = 3.6 + row * 4.8;
+        out += `<circle cx="${cx.toFixed(1)}" cy="${cy}" r="1.25" fill="rgba(22,23,26,0.28)"/>`;
+        out += `<circle cx="${cx.toFixed(1)}" cy="${(cy + 0.6).toFixed(1)}" r="1.15" fill="none" stroke="rgba(255,255,255,0.48)" stroke-width="0.45"/>`;
+      }
+    }
+    svg.innerHTML = out;
+  });
+
+  const state = {
+    dose: 15.6,
+    temp: 93,
+    ratio: 16,
+    clicks: 24,
+    weight: 168.4,
+    seconds: 102,
+    hoverSec: null,
+    syncFlash: false
+  };
+  let undoTareSnapshot = null, undoTareTimer = null;
+  let undoResetSnapshot = null, undoResetTimer = null;
+  const targetYield = () => Math.round(state.dose * state.ratio);
+  const estDrawdownStr = () => {
+    const estSec = Math.max(125, 195 - (state.clicks - 16) * 5);
+    const em = String(Math.floor(estSec / 60)).padStart(2, '0');
+    const es = String(estSec % 60).padStart(2, '0');
+    return `${em}:${es}`;
+  };
+
+  const IDEAL_CURVE = [
+    [0, 0.2], [6, 4.3], [14, 4.2], [22, 0.5], [45, 0.2],
+    [52, 4.7], [65, 4.4], [80, 4.2], [95, 4.1], [106, 0.6],
+    [115, 0.3], [122, 4.4], [134, 3.8], [142, 1.2], [150, 0.2]
+  ];
+  const LIVE_PTS = [
+    [0, 0.2], [8, 4.6], [18, 4.1], [26, 0.4], [44, 0.2],
+    [52, 4.9], [66, 4.4], [80, 3.9], [92, 4.3], [102, 4.2]
+  ];
+
+  function interpFlow(pts, sec) {
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [t0, f0] = pts[i], [t1, f1] = pts[i + 1];
+      if (sec >= t0 && sec <= t1) {
+        return f0 + ((sec - t0) / (t1 - t0)) * (f1 - f0);
+      }
+    }
+    return pts[pts.length - 1][1];
+  }
+
+  function renderFlowCurve() {
+    const svg = document.getElementById('flowSvg');
+    const Wc = 320, Hc = 102, padL = 26, padR = 6, padT = 18, padB = 16;
+    const plotW = Wc - padL - padR, plotH = Hc - padT - padB;
+    const yAt = v => padT + plotH * (1 - v / 7);
+    const xAt = s => padL + (s / 150) * plotW;
+
+    const yHi = yAt(5.0), yLo = yAt(3.5);
+    const idealD = IDEAL_CURVE.map((p, i) => `${i === 0 ? 'M' : 'L'}${xAt(p[0]).toFixed(1)},${yAt(p[1]).toFixed(1)}`).join(' ');
+
+    let out = `
+      <rect x="${padL}" y="${yHi.toFixed(1)}" width="${plotW}" height="${(yLo - yHi).toFixed(1)}" fill="rgba(27,30,24,0.085)"/>
+      <line x1="${padL}" y1="${yHi.toFixed(1)}" x2="${Wc - padR}" y2="${yHi.toFixed(1)}" stroke="rgba(27,30,24,0.22)" stroke-width="0.9" stroke-dasharray="2 3"/>
+      <line x1="${padL}" y1="${yLo.toFixed(1)}" x2="${Wc - padR}" y2="${yLo.toFixed(1)}" stroke="rgba(27,30,24,0.22)" stroke-width="0.9" stroke-dasharray="2 3"/>
+      <line x1="${xAt(45).toFixed(1)}" y1="${padT}" x2="${xAt(45).toFixed(1)}" y2="${(padT + plotH).toFixed(1)}" stroke="rgba(27,30,24,0.16)" stroke-width="0.9" stroke-dasharray="2 2"/>
+      <line x1="${xAt(115).toFixed(1)}" y1="${padT}" x2="${xAt(115).toFixed(1)}" y2="${(padT + plotH).toFixed(1)}" stroke="rgba(27,30,24,0.16)" stroke-width="0.9" stroke-dasharray="2 2"/>
+      <text x="${padL - 5}" y="${(yHi + 3).toFixed(1)}" text-anchor="end" fill="#4a5042" font-family="Geist Mono, monospace" font-size="8">5.0</text>
+      <text x="${padL - 5}" y="${(yLo + 3).toFixed(1)}" text-anchor="end" fill="#4a5042" font-family="Geist Mono, monospace" font-size="8">3.5</text>
+      <text x="${padL}" y="9" text-anchor="start" fill="#4a5042" font-family="Geist Mono, monospace" font-size="8" font-weight="600">FLOW PROFILE · 3.5–5.0 g/s</text>
+      <text x="${Wc - padR}" y="9" text-anchor="end" fill="#4a5042" font-family="Geist Mono, monospace" font-size="7.5" font-weight="600">- - TARGET</text>
+      <path d="${idealD}" fill="none" stroke="rgba(27,30,24,0.34)" stroke-width="1.2" stroke-dasharray="3 2.5" stroke-linejoin="round"/>
+    `;
+
+    const maxLive = Math.max(0, state.seconds);
+    const vis = LIVE_PTS.filter(p => p[0] <= maxLive);
+    if (maxLive > 0 && vis.length > 0) {
+      const pts = [...vis];
+      if (pts[pts.length - 1][0] < maxLive) {
+        pts.push([maxLive, interpFlow(IDEAL_CURVE, maxLive)]);
+      }
+      const d = pts.map((p, i) => `${i === 0 ? 'M' : 'L'}${xAt(p[0]).toFixed(1)},${yAt(p[1]).toFixed(1)}`).join(' ');
+      const last = pts[pts.length - 1];
+      const lx = xAt(last[0]), ly = yAt(last[1]);
+      const areaD = `${d} L${lx.toFixed(1)},${(padT + plotH).toFixed(1)} L${padL},${(padT + plotH).toFixed(1)} Z`;
+      out += `<path d="${areaD}" fill="rgba(27,30,24,0.12)"/>`;
+      out += `<path d="${d}" fill="none" stroke="#1b1e18" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+
+      const activeSec = state.hoverSec !== null ? state.hoverSec : last[0];
+      const activeFlow = state.hoverSec !== null ? interpFlow(pts, activeSec) : last[1];
+      const cx = xAt(activeSec), cy = yAt(activeFlow);
+      const pillX = Math.min(Wc - padR - 46, Math.max(padL + 2, cx + 6));
+      out += `
+        <line x1="${cx.toFixed(1)}" y1="${yHi.toFixed(1)}" x2="${cx.toFixed(1)}" y2="${(padT + plotH).toFixed(1)}" stroke="rgba(27,30,24,0.40)" stroke-width="1" stroke-dasharray="2 2"/>
+        <rect x="${(cx - 3).toFixed(1)}" y="${(cy - 3).toFixed(1)}" width="6" height="6" rx="1.5" fill="#1b1e18"/>
+        <rect x="${pillX.toFixed(1)}" y="${(yHi - 12).toFixed(1)}" width="44" height="12" rx="2.5" fill="rgba(27,30,24,0.13)"/>
+        <text x="${(pillX + 22).toFixed(1)}" y="${(yHi - 3.5).toFixed(1)}" text-anchor="middle" fill="#1b1e18" font-family="Geist Mono, monospace" font-size="7.5" font-weight="700">${activeFlow.toFixed(1)} g/s</text>
+      `;
+    }
+
+    [0, 45, 115, 150].forEach(sec => {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      out += `<text x="${xAt(sec).toFixed(1)}" y="${Hc - 1}" text-anchor="${sec === 0 ? 'start' : sec === 150 ? 'end' : 'middle'}" fill="#4a5042" font-family="Geist Mono, monospace" font-size="7.5">${m}:${s}</text>`;
+    });
+    svg.innerHTML = out;
+  }
+
+  function renderSteps() {
+    const tgt = targetYield();
+    const s2Target = Math.round(tgt * 0.72);
+    const metaEl = document.getElementById('spBeanMeta');
+    const listEl = document.getElementById('spSteps');
+
+    metaEl.textContent = `${state.dose.toFixed(1)}g · ${state.clicks} CLICKS`;
+    const s1Cls = state.weight >= 45 ? 'done' : 'live';
+    const s2Cls = state.weight < 45 ? '' : state.weight < s2Target ? 'live' : 'done';
+    const s3Cls = state.weight < s2Target ? '' : state.weight >= tgt ? 'done' : 'live';
+    const s1Txt = state.weight >= 45 ? '45g ✓' : `${state.weight.toFixed(1)} / 45g`;
+    const s2Txt = state.weight < 45 ? `${s2Target}g` : state.weight < s2Target ? `${state.weight.toFixed(1)} / ${s2Target}g` : `${s2Target}g ✓`;
+    const s3Txt = state.weight >= tgt ? `${tgt}g ✓` : state.weight >= s2Target ? `${state.weight.toFixed(1)} / ${tgt}g` : `${tgt}g`;
+    listEl.innerHTML = `
+      <div class="sp-row ${s1Cls}"><span class="st-idx">01</span><span class="st-t">00:00</span><span>Bloom &amp; gentle swirl</span><span class="st-w">${s1Txt}</span></div>
+      <div class="sp-row ${s2Cls}"><span class="st-idx">02</span><span class="st-t">00:45</span><span>Center spiral pour</span><span class="st-w">${s2Txt}</span></div>
+      <div class="sp-row ${s3Cls}"><span class="st-idx">03</span><span class="st-t">01:55</span><span>Final pulse &amp; drawdown</span><span class="st-w">${s3Txt}</span></div>
+    `;
+  }
+
+  function renderBrewConsole() {
+    const tgt = targetYield();
+    const pct = Math.min(100, Math.round((state.weight / tgt) * 100));
+    const rem = Math.max(0, tgt - state.weight).toFixed(1);
+    const mm = String(Math.floor(state.seconds / 60)).padStart(2, '0');
+    const ss = String(state.seconds % 60).padStart(2, '0');
+
+    document.getElementById('lcdWeight').textContent = state.weight.toFixed(1);
+    document.getElementById('lcdTime').textContent = `${mm}:${ss}`;
+    document.getElementById('lcdTarget').textContent = `TARGET ${tgt}g`;
+    document.getElementById('yieldPct').textContent = `${pct}% · ${rem}g left`;
+    document.getElementById('telTemp').innerHTML = `${state.temp}<small>°C</small>`;
+    document.getElementById('telRatio').textContent = `1:${state.ratio}`;
+    document.getElementById('spDrawdown').textContent = estDrawdownStr();
+
+    const tempPct = Math.max(4, Math.min(96, ((state.temp - 86) / 12) * 100));
+    const ratioPct = Math.max(4, Math.min(96, ((state.ratio - 14) / 4) * 100));
+    document.getElementById('pinTemp').style.left = `${tempPct.toFixed(1)}%`;
+    document.getElementById('pinRatio').style.left = `${ratioPct.toFixed(1)}%`;
+
+    const s2Target = Math.round(tgt * 0.72);
+    document.getElementById('tickS2').textContent = `POUR · ${s2Target}g`;
+    document.getElementById('tickS3').textContent = `FINISH · ${tgt}g`;
+
+    const stageEl = document.getElementById('lcdStage');
+    if (!state.syncFlash) {
+      const stageIdx = state.weight < 45 ? 1 : state.weight < s2Target ? 2 : 3;
+      stageEl.textContent =
+        stageIdx === 1 ? 'STAGE 1/3 · BLOOM' : stageIdx === 2 ? 'STAGE 2/3 · POUR 1' : 'STAGE 3/3 · FINISH';
+      stageEl.classList.remove('synced');
+    }
+
+    const lit = Math.min(25, Math.round((state.weight / tgt) * 25));
+    const well = document.getElementById('ledWell');
+    well.innerHTML = Array.from({ length: 25 }, (_, i) => {
+      if (i >= lit) return '<i></i>';
+      return `<i class="${i === lit - 1 ? 'cur' : 'on'}"></i>`;
+    }).join('');
+
+    renderFlowCurve();
+    renderSteps();
+  }
+
+  function renderDial() {
+    const svg = document.getElementById('dialSvg');
+    const cx = 81, cy = 81, minC = 16, maxC = 34;
+    const t = (state.clicks - minC) / (maxC - minC);
+    const angleDeg = -135 + t * 270;
+    const rad = (angleDeg - 90) * Math.PI / 180;
+
+    let out = '';
+    for (let c = minC; c <= maxC; c++) {
+      const a = (-135 + ((c - minC) / (maxC - minC)) * 270 - 90) * Math.PI / 180;
+      const major = (c % 3 === 0);
+      const active = c <= state.clicks;
+      const r1 = major ? 65.5 : 68;
+      const r2 = 75;
+      const x1 = cx + Math.cos(a) * r1, y1 = cy + Math.sin(a) * r1;
+      const x2 = cx + Math.cos(a) * r2, y2 = cy + Math.sin(a) * r2;
+      const col = c === state.clicks ? '#c6392a' : active ? '#1b1c1e' : 'rgba(27,28,30,0.22)';
+      out += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="${major ? 1.8 : 1.15}" stroke-linecap="round"/>`;
+    }
+
+    out += `
+      <circle cx="${cx}" cy="${cy}" r="60" fill="none" stroke="rgba(27,28,30,0.15)" stroke-width="5"/>
+      <circle cx="${cx}" cy="${cy}" r="57.5" fill="none" stroke="rgba(255,255,255,0.65)" stroke-width="0.9"/>
+      <circle cx="${cx}" cy="${cy}" r="36" fill="none" stroke="rgba(27,28,30,0.06)" stroke-width="1"/>
+    `;
+
+    for (let k = 0; k < 24; k++) {
+      const ka = (k * 15) * Math.PI / 180;
+      const kx1 = cx + Math.cos(ka) * 45.5, ky1 = cy + Math.sin(ka) * 45.5;
+      const kx2 = cx + Math.cos(ka) * 48.5, ky2 = cy + Math.sin(ka) * 48.5;
+      out += `<line x1="${kx1.toFixed(1)}" y1="${ky1.toFixed(1)}" x2="${kx2.toFixed(1)}" y2="${ky2.toFixed(1)}" stroke="rgba(27,28,30,0.14)" stroke-width="1.2" stroke-linecap="round"/>`;
+    }
+
+    out += `
+      <text x="27" y="147" text-anchor="middle" fill="#6b6d72" font-family="Geist Mono, monospace" font-size="7.5" font-weight="600">FINE</text>
+      <text x="135" y="147" text-anchor="middle" fill="#6b6d72" font-family="Geist Mono, monospace" font-size="7.5" font-weight="600">COARSE</text>
+    `;
+
+    const px1 = cx + Math.cos(rad) * 14, py1 = cy + Math.sin(rad) * 14;
+    const px2 = cx + Math.cos(rad) * 40, py2 = cy + Math.sin(rad) * 40;
+    out += `<line x1="${px1.toFixed(1)}" y1="${py1.toFixed(1)}" x2="${px2.toFixed(1)}" y2="${py2.toFixed(1)}" stroke="#c6392a" stroke-width="3" stroke-linecap="round"/>`;
+    out += `<circle cx="${cx}" cy="${cy}" r="6.5" fill="#d8d9d4" stroke="rgba(27,28,30,0.22)" stroke-width="1"/>`;
+    out += `<circle cx="${cx}" cy="${cy}" r="2.2" fill="#8d8f93"/>`;
+
+    svg.innerHTML = out;
+
+    const microns = 440 + (state.clicks - 16) * 30;
+    const label = state.clicks <= 20 ? 'Fine · Concentrated' : state.clicks <= 26 ? 'Medium-Fine' : state.clicks <= 30 ? 'Medium · Balanced' : 'Coarse · Gentle';
+    document.getElementById('dialClicks').textContent = state.clicks;
+    document.getElementById('dialMicrons').textContent = `${microns} µm`;
+    document.getElementById('dialLabel').textContent = label;
+    document.getElementById('dialHint').textContent = `Est. drawdown ${estDrawdownStr()}`;
+  }
+
+  function syncFadersUI() {
+    const setFill = (id, val, min, max) => {
+      const pct = Math.max(25, Math.min(84, 25 + ((val - min) / (max - min)) * 59));
+      document.getElementById(id).style.height = `${pct.toFixed(1)}%`;
+    };
+    setFill('fillDose', state.dose, 12, 22);
+    setFill('fillTemp', state.temp, 86, 98);
+    setFill('fillRatio', state.ratio, 14, 18);
+
+    document.getElementById('valDose').textContent = `${state.dose.toFixed(1)}g`;
+    document.getElementById('valTemp').textContent = `${state.temp}°C`;
+    document.getElementById('valRatio').textContent = `1:${state.ratio}`;
+
+    const y = targetYield();
+    document.getElementById('faderSummary').textContent = `${state.dose.toFixed(1)}g → ${y}g`;
+    document.getElementById('loadYieldTag').textContent = `${y}g`;
+  }
+
+  document.querySelectorAll('.fader-track').forEach(track => {
+    const key = track.dataset.fader;
+    const min = Number(track.dataset.min), max = Number(track.dataset.max), step = Number(track.dataset.step);
+    const updateFromClientY = clientY => {
+      const rect = track.getBoundingClientRect();
+      const norm = 1 - Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+      let v = min + norm * (max - min);
+      v = Math.round(v / step) * step;
+      v = Math.max(min, Math.min(max, Number(v.toFixed(1))));
+      state[key] = v;
+      syncFadersUI();
+    };
+    let dragging = false;
+    track.addEventListener('pointerdown', e => {
+      dragging = true;
+      track.setPointerCapture(e.pointerId);
+      updateFromClientY(e.clientY);
+    });
+    track.addEventListener('pointermove', e => { if (dragging) updateFromClientY(e.clientY); });
+    track.addEventListener('pointerup', () => { dragging = false; });
+    track.addEventListener('pointercancel', () => { dragging = false; });
+  });
+
+  const dialStage = document.getElementById('dialStage');
+  let dialDragging = false;
+  function updateDialFromPointer(e) {
+    const rect = dialStage.getBoundingClientRect();
+    const dx = e.clientX - (rect.left + rect.width / 2);
+    const dy = e.clientY - (rect.top + rect.height / 2);
+    let deg = Math.atan2(dy, dx) * 180 / Math.PI + 90;
+    if (deg > 180) deg -= 360;
+    const clamped = Math.max(-135, Math.min(135, deg));
+    const norm = (clamped + 135) / 270;
+    state.clicks = Math.round(16 + norm * (34 - 16));
+    renderDial();
+  }
+  dialStage.addEventListener('pointerdown', e => {
+    dialDragging = true;
+    dialStage.setPointerCapture(e.pointerId);
+    updateDialFromPointer(e);
+  });
+  dialStage.addEventListener('pointermove', e => { if (dialDragging) updateDialFromPointer(e); });
+  dialStage.addEventListener('pointerup', () => { dialDragging = false; });
+  dialStage.addEventListener('pointercancel', () => { dialDragging = false; });
+
+  document.getElementById('dialMinus').addEventListener('click', () => {
+    state.clicks = Math.max(16, state.clicks - 1); renderDial();
+  });
+  document.getElementById('dialPlus').addEventListener('click', () => {
+    state.clicks = Math.min(34, state.clicks + 1); renderDial();
+  });
+
+  const flowSvg = document.getElementById('flowSvg');
+  flowSvg.addEventListener('pointermove', e => {
+    const rect = flowSvg.getBoundingClientRect();
+    const xSvg = ((e.clientX - rect.left) / rect.width) * 320;
+    const sec = Math.max(0, Math.min(state.seconds, ((xSvg - 26) / (320 - 32)) * 150));
+    state.hoverSec = Math.round(sec);
+    renderFlowCurve();
+  });
+  flowSvg.addEventListener('pointerleave', () => {
+    state.hoverSec = null;
+    renderFlowCurve();
+  });
+
+  const tareBtn = document.getElementById('tareBtn');
+  function clearTareUndo() {
+    clearTimeout(undoTareTimer);
+    undoTareSnapshot = null;
+    tareBtn.textContent = 'TARE';
+    tareBtn.classList.remove('undo-state');
+  }
+  tareBtn.addEventListener('click', () => {
+    clearTimeout(undoTareTimer);
+    if (undoTareSnapshot) {
+      state.weight = undoTareSnapshot.weight;
+      state.seconds = undoTareSnapshot.seconds;
+      clearTareUndo();
+      renderBrewConsole();
+      return;
+    }
+    undoTareSnapshot = { weight: state.weight, seconds: state.seconds };
+    state.weight = 0.0; state.seconds = 0;
+    tareBtn.textContent = 'UNDO';
+    tareBtn.classList.add('undo-state');
+    renderBrewConsole();
+    undoTareTimer = setTimeout(clearTareUndo, 4000);
+  });
+
+  document.getElementById('nextBtn').addEventListener('click', () => {
+    clearTareUndo();
+    const tgt = targetYield();
+    const s2Target = Math.round(tgt * 0.72);
+    if (state.weight < 45) { state.weight = 45.0; state.seconds = 45; }
+    else if (state.weight < s2Target) { state.weight = Number(s2Target.toFixed(1)); state.seconds = 115; }
+    else if (state.weight < tgt) { state.weight = tgt; state.seconds = 150; }
+    else { state.weight = 45.0; state.seconds = 45; }
+    renderBrewConsole();
+  });
+
+  const resetBtn = document.getElementById('resetRecipeBtn');
+  resetBtn.addEventListener('click', () => {
+    clearTimeout(undoResetTimer);
+    if (undoResetSnapshot) {
+      Object.assign(state, undoResetSnapshot);
+      undoResetSnapshot = null;
+      resetBtn.textContent = 'RESET';
+      resetBtn.classList.remove('undo-state');
+      renderDial(); syncFadersUI();
+      return;
+    }
+    undoResetSnapshot = { dose: state.dose, temp: state.temp, ratio: state.ratio, clicks: state.clicks };
+    state.dose = 15.6; state.temp = 93; state.ratio = 16; state.clicks = 24;
+    resetBtn.textContent = 'UNDO';
+    resetBtn.classList.add('undo-state');
+    renderDial(); syncFadersUI();
+    undoResetTimer = setTimeout(() => {
+      undoResetSnapshot = null;
+      resetBtn.textContent = 'RESET';
+      resetBtn.classList.remove('undo-state');
+    }, 4000);
+  });
+
+  function pulseDevice(id) {
+    const el = document.getElementById(id);
+    el.classList.add('pulse');
+    setTimeout(() => el.classList.remove('pulse'), 550);
+  }
+
+  const loadBtn = document.getElementById('loadBtn'), loadLbl = document.getElementById('loadLbl');
+  let lt = null;
+  loadBtn.addEventListener('click', () => {
+    state.syncFlash = true;
+    const stageEl = document.getElementById('lcdStage');
+    stageEl.textContent = `SYNCED · ${state.clicks} CLICKS`;
+    stageEl.classList.add('synced');
+    renderBrewConsole();
+    pulseDevice('dev1');
+    loadLbl.textContent = 'SYNCED ✓';
+    clearTimeout(lt);
+    lt = setTimeout(() => {
+      loadLbl.textContent = 'LOAD TO BREWER';
+      state.syncFlash = false;
+      renderBrewConsole();
+    }, 1800);
+  });
+
+  renderDial();
+  syncFadersUI();
+  renderBrewConsole();
+})();
+</script>
+</body>
+</html>
