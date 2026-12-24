@@ -25,6 +25,12 @@ in the repo. To turn it back on:
 
 That rebuilds the route and its assets; add the nav entry back in
 `lk-nav-c1.js` at the same time, or the page will work but stay unlinked.
+(`emit_nav.py` now writes the nav as `lk-nav-c2.js` and points every page at it, because `/assets/*` is served
+immutable and a changed nav has to arrive under a new name.)
+
+The `/workspace/` tree committed on this branch predates `BUILD_WORKSPACE` and is not produced by the current
+build. It stays as the record of what was deployed on 24 December; a build from this tree will not recreate it
+unless `BUILD_WORKSPACE=1` is set.
 
 ## Pipeline
 
